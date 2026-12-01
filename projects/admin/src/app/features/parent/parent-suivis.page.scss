@@ -1,71 +1,207 @@
+// Charte des graphiques Suivi, relevée sur Smart dark (Echart, Chart.js, Apex, Ngx, Gauge) :
+// carte #1a202e, rayon 10px, violet #9f78ff, orange #f6a025, ligne #3fa7dc.
+
+.suivi {
+  --suivi-card: #1a202e;
+  --suivi-violet: #9f78ff;
+  --suivi-orange: #f6a025;
+  --suivi-line: #3fa7dc;
+  --suivi-track: #2a3548;
+  --suivi-grid: rgba(234, 234, 234, 0.14);
+  --suivi-tick: var(--app-text-muted);
+  --suivi-point: #1a202e;
+  --suivi-text: var(--app-text);
+  --suivi-outline: var(--app-outline);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.band {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  background: var(--app-surface-card);
+  border: 1px solid var(--app-outline);
+  border-radius: 12px;
+  padding: 0.4rem 0.85rem;
+  box-shadow: 0 10px 24px rgb(6 10 18 / 28%);
+}
+
+.band p {
+  margin: 0;
+}
+
 h1 {
-  margin: 0 0 1rem;
-  font-size: 1.5rem;
-  font-weight: 500;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 h2 {
-  margin: 0 0 0.4rem;
-  font-size: 1.05rem;
-  font-weight: 650;
-}
-
-.picks,
-.weeks,
-.calendar,
-.rest {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  color: var(--app-text-muted);
 }
 
 .picks,
 .calendar {
-  margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.weeks {
-  margin: 0.8rem 0 0.5rem;
+.band .picks {
+  flex-wrap: nowrap;
+  gap: 0.4rem;
 }
 
-.picks button,
-.weeks button,
-.calendar button,
-.rest li,
-.photo span {
+.band .picks button {
+  background: var(--app-surface);
+  padding: 0.45rem 0.95rem;
+}
+
+.band .picks button:hover:not([aria-current='true']) {
+  border-color: var(--app-primary);
+  background: var(--app-surface);
+}
+
+.band .picks button[aria-current='true'] {
+  border-color: var(--app-primary);
+  background: var(--app-primary);
+  color: var(--app-on-primary);
+  font-weight: 700;
+}
+
+.suivi button {
   border: 1px solid var(--app-outline);
   border-radius: 999px;
-  background: var(--app-surface-card);
-}
-
-.picks button,
-.weeks button,
-.calendar button {
-  padding: 0.35rem 0.9rem;
+  background: transparent;
   color: var(--app-text);
   font: inherit;
   cursor: pointer;
 }
 
-.picks button[aria-current='true'],
-.calendar button[aria-current='true'] {
-  background: var(--app-text);
-  color: var(--app-surface-card);
+.picks button,
+.calendar button,
+.panel-head button {
+  padding: 0.35rem 0.9rem;
 }
 
-.weeks button:disabled {
+.suivi button:hover:not(:disabled, [aria-current='true'], [data-selected='true']) {
+  background: var(--app-primary-soft);
+}
+
+.suivi button:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.suivi button:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
-.mission {
-  margin: 0 0 1.2rem;
+.suivi button[aria-current='true'],
+.suivi button[data-selected='true'] {
+  background: var(--app-primary);
+  border-color: transparent;
+  color: var(--app-on-primary);
+}
+
+.child {
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.panel {
+  border: 1px solid var(--app-outline);
+  border-radius: 10px;
+  background: var(--suivi-card);
+}
+
+.panel-head {
+  padding: 10px 15px;
+}
+
+.panel-head.split {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
+.panel-head.split h2 {
+  text-align: center;
+}
+
+.panel-body {
+  padding: 0 15px 15px;
+}
+
+.photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.1rem;
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px solid var(--app-outline);
+  border-radius: 10px;
+  background: var(--suivi-card);
+  font-variant-numeric: tabular-nums;
+}
+
+.photo strong {
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.photo span {
+  color: var(--app-text-muted);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 0.85fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.charts[data-split='no'] {
+  grid-template-columns: 1fr;
+}
+
+.charts > .panel {
+  min-width: 0;
+}
+
+figure {
+  margin: 0;
+}
+
+.gauge-body {
+  text-align: center;
+}
+
+.gauge-body p {
+  margin: 0.15rem 0 0;
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .mission-track {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.35rem;
 }
 
@@ -73,37 +209,35 @@ h2 {
   display: grid;
   min-height: 4.2rem;
   place-items: center;
-  border: 1px solid var(--app-outline);
-  background: transparent;
-  color: inherit;
-  font: inherit;
+  border-radius: 8px;
+  padding: 0.35rem 0.15rem;
   text-align: center;
-  cursor: pointer;
-}
-
-.mission-track button[data-selected='true'] {
-  background: var(--app-text);
-  color: var(--app-surface-card);
 }
 
 .mission-track small {
   display: block;
+  color: inherit;
 }
 
 .mission-hero {
-  padding: 1.2rem 0 0.6rem;
+  padding: 1rem 0 0.35rem;
   text-align: center;
 }
 
 .mission-hero p {
   margin: 0;
+  color: var(--app-text-muted);
 }
 
 .mission-hero strong {
   display: block;
-  font-size: 4rem;
+  margin: 0.15rem 0;
+  font-size: 2.6rem;
   font-weight: 500;
+  letter-spacing: -0.03em;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text);
 }
 
 .mission-fail {
@@ -114,66 +248,26 @@ h2 {
   border-top: 1px solid var(--app-outline);
 }
 
-.child {
-  margin: 0 0 0.5rem;
-  font-size: 1.15rem;
-  font-weight: 600;
-}
-
-.photo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.6rem;
-  margin: 0 0 0.8rem;
-}
-
-.photo strong {
-  font-size: 2rem;
-}
-
-.photo span {
-  padding: 0.15rem 0.6rem;
+.mission-fail time {
   color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-svg {
-  width: 100%;
-  height: auto;
-}
-
-line {
-  stroke: var(--app-outline);
-}
-
-path {
-  fill: none;
-  stroke: #1a3d7c;
-  stroke-width: 2.5;
-}
-
-circle {
-  fill: #b7c3d4;
-}
-
-circle[data-on='true'] {
-  fill: #1a3d7c;
-}
-
-text {
-  fill: var(--app-text-muted);
-  font-size: 11px;
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 0.85rem;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
   text-align: left;
-  padding: 0.35rem 0.4rem;
+  padding: 0.5rem 0.4rem;
   border-bottom: 1px solid var(--app-outline);
 }
 
@@ -181,23 +275,75 @@ th {
   color: var(--app-text-muted);
   font-weight: 500;
   font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+tbody tr:hover {
+  background: rgba(158, 182, 242, 0.06);
 }
 
 [data-gain='plus'] {
-  color: #2f9e44;
+  color: var(--app-success);
 }
 
 [data-fail='yes'] {
-  color: #9b1c1c;
+  color: var(--app-error);
   font-weight: 650;
 }
 
-.rest {
-  margin: 1rem 0 0;
+.notes {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.rest li {
-  padding: 0.3rem 0.7rem;
+.notes li {
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--app-outline);
+}
+
+.notes li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.notes + app-parent-suivis-chart {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.empty {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .band,
+  .band .picks {
+    flex-wrap: wrap;
+  }
+
+  .band .child,
+  .band h1 {
+    white-space: normal;
+  }
+
+  .charts {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-head.split {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .panel-head.split h2 {
+    grid-column: 1 / -1;
+    order: -1;
+    text-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suivi button {
+    transition: none;
+  }
 }

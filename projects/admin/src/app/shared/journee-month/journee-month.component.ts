@@ -16,11 +16,16 @@ import type {
   templateUrl: './journee-month.component.html',
   styleUrl: './journee-month.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.desk]': 'layout() === "desk"',
+  },
 })
 export class JourneeMonthComponent {
   readonly month = input<JourneeMonthResponse | ParentJourneeMonthResponse | null>(null);
   /** Phrase du jour en cours, déjà écrite par la lecture. Vide : rien sur la case. */
   readonly todayPhrase = input('');
+  /** stack : mois puis détail. desk : mois à gauche, journée ouverte à droite. */
+  readonly layout = input<'stack' | 'desk'>('stack');
   readonly testId = input.required<string>();
   readonly previous = output<void>();
   readonly next = output<void>();

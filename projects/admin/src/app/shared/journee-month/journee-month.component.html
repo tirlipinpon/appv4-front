@@ -1,4 +1,5 @@
 @if (month(); as shown) {
+  <div class="sheet">
   <div class="month-nav">
     <button type="button" [attr.data-testid]="testId() + '-prev'" (click)="previous.emit()">Mois précédent</button>
     <p [attr.data-testid]="testId() + '-month'">{{ shown.monthLabel }}</p>
@@ -47,6 +48,7 @@
       }
     }
   </div>
+  </div>
 
   @if (opened(); as journee) {
     <article class="detail" [attr.data-testid]="testId() + '-detail'">
@@ -80,7 +82,7 @@
           </label>
         </div>
         @if (shownDuration(journee); as duration) {
-          <p [attr.data-testid]="testId() + '-duration'">{{ duration }}</p>
+          <p class="duration" [attr.data-testid]="testId() + '-duration'">{{ duration }}</p>
         }
       </header>
       <ul>
