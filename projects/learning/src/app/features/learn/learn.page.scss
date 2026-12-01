@@ -26,16 +26,78 @@
 
 .learn-library-section-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
 }
 
-.learn-library-section-head h2 {
-  margin: 0;
-  font-size: 1.1rem;
+.learn-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.6rem;
+  border-radius: 999px;
+  padding: 0 0.9rem;
+  background: color-mix(in srgb, var(--app-text, #fff) 8%, transparent);
+  color: var(--app-text, #f5f5ff);
+}
+
+.learn-search-loupe {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+}
+
+.learn-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-weight: 700;
+}
+
+.learn-search input::placeholder {
+  color: color-mix(in srgb, var(--app-text, #fff) 55%, transparent);
+  font-weight: 600;
+}
+
+.learn-search input:focus {
+  outline: none;
+}
+
+.learn-search:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--app-text, #fff) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.learn-search-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.learn-search-reset {
+  width: 1.8rem;
+  height: 1.8rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-text, #fff) 12%, transparent);
+  color: var(--app-text, #f5f5ff);
+}
+
+.learn-search-reset svg {
+  width: 0.95rem;
+  height: 0.95rem;
 }
 
 .learn-library-section-head span {
@@ -137,4 +199,58 @@
 
 .learn-subject-icon-empty {
   opacity: 0.45;
+}
+
+.learn-search-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.learn-search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 1rem;
+  padding: 0.85rem 1rem;
+  background: #f4f0ff;
+  color: #1a1630;
+  text-decoration: none;
+}
+
+.learn-search-icon {
+  width: 2.2rem;
+  height: 2.2rem;
+  display: grid;
+  place-items: center;
+  object-fit: contain;
+  font-size: 1.4rem;
+}
+
+.learn-search-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.learn-search-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.learn-search-name .ink {
+  color: #1a1630;
+}
+
+.learn-search-name .rest {
+  color: #9a94b0;
+  font-weight: 700;
+}
+
+.learn-search-grade {
+  font-size: 0.78rem;
+  color: #6d6784;
 }

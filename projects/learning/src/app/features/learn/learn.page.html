@@ -1,23 +1,91 @@
 <section class="learn-library" data-testid="learn-panel">
-  <header class="learn-library-top">
-    <div class="learn-library-titles">
-      <p class="learn-library-eyebrow">Explore &amp; play</p>
-      <h1>Learn Library</h1>
-    </div>
-  </header>
-
   @if (loading()) {
     <p class="learn-library-status" data-testid="learn-loading">Chargement…</p>
   } @else if (error(); as message) {
     <p class="learn-library-status learn-library-error" role="alert" data-testid="learn-error">{{ message }}</p>
   } @else {
     <div class="learn-library-section-head">
-      <h2>All subjects</h2>
-      <span data-testid="learn-subject-total">{{ totalLabel() }}</span>
+      <label class="learn-search">
+        <svg
+          class="learn-search-loupe"
+          data-testid="learn-search-loupe"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2" />
+          <path
+            d="M16 16l5 5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          />
+        </svg>
+        <input
+          type="text"
+          aria-label="Chercher une matière"
+          placeholder="Chercher une matière"
+          autocomplete="off"
+          data-testid="learn-search"
+          [value]="query()"
+          (input)="onInput($event)"
+          (keydown)="onKeydown($event)"
+        />
+      </label>
+      <div class="learn-search-meta">
+        @if (typed()) {
+          <button
+            type="button"
+            class="learn-search-reset"
+            data-testid="learn-search-reset"
+            aria-label="Effacer la recherche"
+            (click)="clear()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6 6l12 12M18 6L6 18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        }
+        <span data-testid="learn-subject-total">{{ totalLabel() }}</span>
+      </div>
     </div>
 
     @if (subjects().length === 0) {
       <p class="learn-library-status" data-testid="learn-empty">Aucune matière pour l’instant.</p>
+    } @else if (typed()) {
+      @if (rows().length > 0) {
+        <ul class="learn-search-rows">
+          @for (subject of rows(); track subject.subjectId) {
+            <li>
+              <a
+                class="learn-search-row"
+                [routerLink]="['/learn', subject.subjectId]"
+                [attr.data-testid]="'learn-subject-' + subject.subjectId"
+              >
+                @if (iconSrc(subject.iconCode); as src) {
+                  <img class="learn-search-icon" [src]="src" alt="" />
+                } @else if (iconEmoji(subject.iconCode); as emoji) {
+                  <span class="learn-search-icon">{{ emoji }}</span>
+                }
+                <span class="learn-search-copy">
+                  <span class="learn-search-name">
+                    <span class="ink">{{ head(subject.name) }}</span><span class="rest">{{ tail(subject.name) }}</span>
+                  </span>
+                  @if (subject.grade) {
+                    <span class="learn-search-grade">{{ subject.grade }}</span>
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
     } @else {
       <ul class="learn-library-grid" data-testid="learn-subject-grid">
         @for (subject of subjects(); track subject.subjectId) {
