@@ -95,6 +95,17 @@
               <button mat-stroked-button type="button" data-testid="ia-route-active" (click)="toggle(route)">
                 {{ route.active === true ? 'Désactiver' : 'Réactiver' }}
               </button>
+              <label class="consigne">
+                Consigne
+                <textarea
+                  data-testid="ia-route-consigne"
+                  [value]="shownConsigne(route)"
+                  (input)="typeConsigne(route, $event)"
+                ></textarea>
+              </label>
+              <button mat-stroked-button type="button" data-testid="ia-route-consigne-save" (click)="saveConsigne(route)">
+                Enregistrer
+              </button>
             </li>
           }
         </ul>

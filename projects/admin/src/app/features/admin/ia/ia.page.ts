@@ -53,6 +53,7 @@ export class IaPage implements OnInit {
   readonly routeModelOpen = signal<string | null>(null);
   readonly routeModelQuery = signal<Record<string, string>>({});
   readonly routeModelDraft = signal<Record<string, string>>({});
+  readonly consigneDraft = signal<Record<string, string>>({});
   readonly error = signal<string | null>(null);
   readonly trials = signal<Record<number, EssaiResponse>>({});
   readonly loading = signal(true);
@@ -92,6 +93,14 @@ export class IaPage implements OnInit {
   inputValue(event: Event): string {
     const target = event.target;
     return target instanceof HTMLInputElement ? target.value : '';
+  }
+
+  textValue(event: Event): string {
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      return target.value;
+    }
+    return '';
   }
 
   selectValue(event: Event): string {
@@ -180,6 +189,36 @@ export class IaPage implements OnInit {
       next: () => this.loadRoutes(),
       error: (err: HttpErrorResponse) => {
         this.error.set(httpErrorMessage(err, "Le besoin n'a pas pu être modifié."));
+      },
+    });
+  }
+
+  shownConsigne(route: RouteResponse): string {
+    const code = route.code ?? '';
+    return this.consigneDraft()[code] ?? route.consigne ?? '';
+  }
+
+  typeConsigne(route: RouteResponse, event: Event): void {
+    const code = route.code ?? '';
+    const value = this.textValue(event);
+    this.consigneDraft.update((current) => ({ ...current, [code]: value }));
+  }
+
+  saveConsigne(route: RouteResponse): void {
+    const code = route.code;
+    if (code == null) {
+      return;
+    }
+    this.error.set(null);
+    this.routesApi.consigne(code, this.shownConsigne(route)).subscribe({
+      next: () => {
+        this.forgetConsigneDraft(code);
+        this.loadRoutes();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.forgetConsigneDraft(code);
+        this.error.set(httpErrorMessage(err, "La consigne n'a pas pu être enregistrée."));
+        this.loadRoutes();
       },
     });
   }
@@ -349,10 +388,19 @@ export class IaPage implements OnInit {
       next: (body) => {
         this.routes.set(body.routes ?? []);
         this.adapters.set(body.providers ?? []);
+        this.consigneDraft.set({});
       },
       error: (err: HttpErrorResponse) => {
         this.error.set(httpErrorMessage(err, 'Besoins indisponibles.'));
       },
+    });
+  }
+
+  private forgetConsigneDraft(code: string): void {
+    this.consigneDraft.update((current) => {
+      const next = { ...current };
+      delete next[code];
+      return next;
     });
   }
 
