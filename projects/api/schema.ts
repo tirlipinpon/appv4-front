@@ -198,6 +198,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/admin/ai/routes/{taskCode}/consigne": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Enregistrer la consigne d'un besoin */
+        put: operations["setAiRouteConsigne"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/int/admin/ai/routes/{taskCode}/active": {
         parameters: {
             query?: never;
@@ -2473,6 +2490,10 @@ export interface components {
             provider?: string;
             model?: string;
             active?: boolean;
+            consigne?: string;
+        };
+        ConsigneRequest: {
+            consigne?: string;
         };
         ActiveRouteRequest: {
             active?: boolean;
@@ -5177,6 +5198,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ChangeRouteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RouteResponse"];
+                };
+            };
+        };
+    };
+    setAiRouteConsigne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsigneRequest"];
             };
         };
         responses: {

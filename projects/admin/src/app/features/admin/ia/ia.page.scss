@@ -178,6 +178,18 @@ select {
   background: var(--app-text-muted);
 }
 
+.consigne {
+  display: grid;
+  gap: var(--app-space-1);
+  margin-top: var(--app-space-2);
+}
+
+.consigne textarea {
+  width: 100%;
+  min-height: 6rem;
+  font: inherit;
+}
+
 .pair,
 .period {
   display: flex;
