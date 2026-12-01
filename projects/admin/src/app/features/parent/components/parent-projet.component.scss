@@ -1,0 +1,44 @@
+.parent-projet {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.75rem;
+  background: #f3f6fb;
+}
+
+.parent-projet-head h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.parent-projet-status,
+.parent-projet-error,
+.parent-projet-offer,
+.parent-projet-state {
+  margin: 0 0 0.45rem;
+}
+
+.parent-projet-error {
+  color: #b42318;
+}
+
+.parent-projet-actions,
+.parent-projet-fil {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.parent-projet-closed {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.parent-projet-image {
+  display: block;
+  max-width: min(100%, 12rem);
+  border-radius: 0.5rem;
+}

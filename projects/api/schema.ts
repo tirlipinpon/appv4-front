@@ -198,6 +198,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/admin/ai/routes/{taskCode}/consigne": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Enregistrer la consigne d'un besoin */
+        put: operations["setAiRouteConsigne"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/int/admin/ai/routes/{taskCode}/active": {
         parameters: {
             query?: never;
@@ -605,6 +622,57 @@ export interface paths {
         put?: never;
         /** Désactiver un enfant du parent connecté */
         post: operations["deactivateParentChild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/parent/children/{childId}/projet/{projectId}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider un Projet fini */
+        post: operations["validateParentProjet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/parent/children/{childId}/projet/autorisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Autoriser ou retirer l'offre de Projet */
+        post: operations["allowParentProjet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/parent/children/{childId}/projet/arret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arrêter le Projet ouvert */
+        post: operations["stopParentProjet"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1145,6 +1213,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ext/projet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire le Projet de l'enfant */
+        get: operations["readChildProjet"];
+        put?: never;
+        /** Ouvrir un Projet */
+        post: operations["createChildProjet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ext/projet/reponse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Répondre dans le fil */
+        post: operations["answerChildProjet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ext/humeur": {
         parameters: {
             query?: never;
@@ -1478,6 +1581,23 @@ export interface paths {
         };
         /** Lire le mois d'un enfant, une journée par jour */
         get: operations["listParentSejours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/parent/children/{childId}/projet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire le Projet d'un enfant */
+        get: operations["readParentProjet"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2473,6 +2593,10 @@ export interface components {
             provider?: string;
             model?: string;
             active?: boolean;
+            consigne?: string;
+        };
+        ConsigneRequest: {
+            consigne?: string;
         };
         ActiveRouteRequest: {
             active?: boolean;
@@ -2681,6 +2805,46 @@ export interface components {
         };
         InvitationReceiptResponse: {
             message?: string;
+        };
+        ClosFil: {
+            /** Format: int64 */
+            id?: number;
+            state?: string;
+            pack?: components["schemas"]["PackFil"];
+            images?: string[];
+            messages?: string[];
+            stopPhrase?: string;
+            validated?: boolean;
+        };
+        Fil: {
+            /** Format: int64 */
+            id?: number;
+            step?: string;
+            question?: string;
+            understood?: string;
+            attendu?: string;
+            options?: string[];
+            choices?: string[];
+            pack?: components["schemas"]["PackFil"];
+            notice?: string;
+            images?: string[];
+            messages?: string[];
+        };
+        PackFil: {
+            idea?: string;
+            choices?: string[];
+            resume?: string;
+            image?: boolean;
+            proposition?: string;
+        };
+        ProjetResponse: {
+            visible?: boolean;
+            offer?: boolean;
+            open?: components["schemas"]["Fil"];
+            closed?: components["schemas"]["ClosFil"][];
+        };
+        AllowProjetRequest: {
+            allowed?: boolean;
         };
         ShareRequestBody: {
             email?: string;
@@ -2968,6 +3132,9 @@ export interface components {
             screen?: string;
             /** Format: int64 */
             questionId?: number;
+        };
+        ReponseRequest: {
+            text?: string;
         };
         ChildHumeurAnswerRequest: {
             /** Format: int64 */
@@ -5191,6 +5358,32 @@ export interface operations {
             };
         };
     };
+    setAiRouteConsigne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsigneRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RouteResponse"];
+                };
+            };
+        };
+    };
     setAiRouteActive: {
         parameters: {
             query?: never;
@@ -6313,6 +6506,77 @@ export interface operations {
             };
         };
     };
+    validateParentProjet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                childId: number;
+                projectId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjetResponse"];
+                };
+            };
+        };
+    };
+    allowParentProjet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllowProjetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjetResponse"];
+                };
+            };
+        };
+    };
+    stopParentProjet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjetResponse"];
+                };
+            };
+        };
+    };
     refuseChildTransfer: {
         parameters: {
             query?: never;
@@ -7291,6 +7555,76 @@ export interface operations {
             };
         };
     };
+    readChildProjet: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjetResponse"];
+                };
+            };
+        };
+    };
+    createChildProjet: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjetResponse"];
+                };
+            };
+        };
+    };
+    answerChildProjet: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReponseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjetResponse"];
+                };
+            };
+        };
+    };
     askChildHumeur: {
         parameters: {
             query?: never;
@@ -7983,6 +8317,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    readParentProjet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProjetResponse"];
                 };
             };
         };

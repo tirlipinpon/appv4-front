@@ -151,6 +151,8 @@
     }
   </section>
 
+  <app-home-projet [projet]="projet()" [loading]="projetLoading()" />
+
   @if (badges.loading()) {
     <p class="home-progress-status" data-testid="home-badges-loading">Chargement…</p>
   } @else if (badges.error()) {

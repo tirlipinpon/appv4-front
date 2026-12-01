@@ -6,21 +6,23 @@ import type { ChildHumeurChoiceItem, ChildTodayMission, ChildTodayTask } from '.
 import { apiErrorMessage } from '../../core/auth/child-auth.service';
 import { BadgeMedalComponent } from '../../shared/badges/badge-medal';
 import { ChildBadgesService } from '../../shared/badges/child-badges.service';
+import { HomeProjetComponent } from './components/home-projet.component';
 import { ChildFeaturedQuestionsService } from './data-access/child-featured-questions.service';
 import { ChildHumeurService } from './data-access/child-humeur.service';
 import { ChildProgressService } from './data-access/child-progress.service';
+import { ChildProjetService } from './data-access/child-projet.service';
 import { ChildTodayService } from './data-access/child-today.service';
 
 const WEEK_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
 
 /**
  * Accueil : progression (LEARN-31), mission (LEARN-32), reprise (LEARN-33)
- * questions proposées (LEARN-35) et humeur (LEARN-72).
+ * questions proposées (LEARN-35), humeur (LEARN-72) et Projet (LEARN-73).
  * Affiche uniquement ce que les lectures renvoient.
  */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, BadgeMedalComponent],
+  imports: [RouterLink, BadgeMedalComponent, HomeProjetComponent],
   providers: [ChildBadgesService],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
@@ -31,6 +33,7 @@ export class HomePage implements OnInit {
   private readonly todayApi = inject(ChildTodayService);
   private readonly featuredApi = inject(ChildFeaturedQuestionsService);
   private readonly humeurApi = inject(ChildHumeurService);
+  private readonly projetApi = inject(ChildProjetService);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -45,6 +48,8 @@ export class HomePage implements OnInit {
   protected readonly featuredError = signal<string | null>(null);
   protected readonly featured = this.featuredApi.featured;
   protected readonly humeur = this.humeurApi.prompt;
+  protected readonly projetLoading = signal(true);
+  protected readonly projet = this.projetApi.projet;
 
   protected readonly weekCells = computed(() => {
     const days = this.progress()?.weekDays ?? [];
@@ -110,6 +115,13 @@ export class HomePage implements OnInit {
       error: (err: HttpErrorResponse) => {
         this.featuredLoading.set(false);
         this.featuredError.set(apiErrorMessage(err, 'Impossible de charger les questions.'));
+      },
+    });
+    this.projetApi.load().subscribe({
+      next: () => this.projetLoading.set(false),
+      error: () => {
+        this.projetLoading.set(false);
+        this.projetApi.clear();
       },
     });
   }

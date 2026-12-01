@@ -121,6 +121,141 @@ describe('IaPage', () => {
     expect((route.querySelector('[data-testid="ia-route-model"]') as HTMLInputElement).value).toBe('gpt-4o');
   });
 
+  it('affiche la consigne renvoyée et enregistre le texte saisi', () => {
+    page.ngOnInit();
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
+      connections: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/catalog')).flush({
+      catalogs: [],
+      providers: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [
+        {
+          code: 'project-dialogue',
+          label: 'Guider un projet',
+          provider: 'openai',
+          model: 'depart',
+          active: true,
+          consigne: 'Aide l’enfant.',
+        },
+      ],
+      providers: ['openai'],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/usage')).flush({
+      from: '2026-11-23',
+      to: '2026-11-23',
+      lines: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/route-changes')).flush({
+      changes: [],
+    });
+    fixture.detectChanges();
+
+    const route = fixture.nativeElement.querySelector('[data-testid="ia-route-project-dialogue"]') as HTMLElement;
+    const field = route.querySelector('[data-testid="ia-route-consigne"]') as HTMLTextAreaElement;
+    expect(field.value).toBe('Aide l’enfant.');
+    field.value = 'Nouveau guide.';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (route.querySelector('[data-testid="ia-route-consigne-save"]') as HTMLButtonElement).click();
+
+    const saved = http.expectOne(
+      (req) => req.method === 'PUT' && req.url.endsWith('/admin/ai/routes/project-dialogue/consigne'),
+    );
+    expect(saved.request.body).toEqual({ consigne: 'Nouveau guide.' });
+    saved.flush({
+      code: 'project-dialogue',
+      label: 'Guider un projet',
+      provider: 'openai',
+      model: 'depart',
+      active: true,
+      consigne: 'Nouveau guide.',
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [
+        {
+          code: 'project-dialogue',
+          label: 'Guider un projet',
+          provider: 'openai',
+          model: 'depart',
+          active: true,
+          consigne: 'Nouveau guide.',
+        },
+      ],
+      providers: ['openai'],
+    });
+    fixture.detectChanges();
+
+    const reread = fixture.nativeElement.querySelector(
+      '[data-testid="ia-route-consigne"]',
+    ) as HTMLTextAreaElement;
+    expect(reread.value).toBe('Nouveau guide.');
+  });
+
+  it('affiche le refus de l’API et retrouve la consigne déjà gardée', () => {
+    page.ngOnInit();
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
+      connections: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/catalog')).flush({
+      catalogs: [],
+      providers: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [
+        {
+          code: 'project-dialogue',
+          label: 'Guider un projet',
+          provider: 'openai',
+          model: 'depart',
+          active: true,
+          consigne: '',
+        },
+      ],
+      providers: ['openai'],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/usage')).flush({
+      from: '2026-11-23',
+      to: '2026-11-23',
+      lines: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/route-changes')).flush({
+      changes: [],
+    });
+    fixture.detectChanges();
+
+    const route = fixture.nativeElement.querySelector('[data-testid="ia-route-project-dialogue"]') as HTMLElement;
+    const field = route.querySelector('[data-testid="ia-route-consigne"]') as HTMLTextAreaElement;
+    expect(field.value).toBe('');
+    field.value = 'Trop long';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (route.querySelector('[data-testid="ia-route-consigne-save"]') as HTMLButtonElement).click();
+    http
+      .expectOne((req) => req.method === 'PUT' && req.url.endsWith('/admin/ai/routes/project-dialogue/consigne'))
+      .flush({ message: 'Consigne refusée.' }, { status: 400, statusText: 'Bad Request' });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [
+        {
+          code: 'project-dialogue',
+          label: 'Guider un projet',
+          provider: 'openai',
+          model: 'depart',
+          active: true,
+          consigne: '',
+        },
+      ],
+      providers: ['openai'],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Consigne refusée.');
+    const kept = fixture.nativeElement.querySelector('[data-testid="ia-route-consigne"]') as HTMLTextAreaElement;
+    expect(kept.value).toBe('');
+  });
+
   it('propose les fournisseurs et les modèles renvoyés par les catalogues', () => {
     page.ngOnInit();
     http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({

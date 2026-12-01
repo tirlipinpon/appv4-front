@@ -615,9 +615,82 @@ describe('HomePage', () => {
     expect(fixture.nativeElement.textContent).not.toContain('joie');
     http.verify();
   });
+
+  it('ne dessine pas le Projet quand visible est faux', () => {
+    const { fixture, http } = setup();
+    flushHome(http, { visible: false });
+    settleHumeur(http);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="home-projet"]')).toBeNull();
+    http.verify();
+  });
+
+  it('affiche l’offre Projet après la mission et démarre via POST /projet', () => {
+    const { fixture, http } = setup();
+    flushHome(http, { visible: true, offer: true });
+    settleHumeur(http);
+    fixture.detectChanges();
+
+    const block = fixture.nativeElement.querySelector('[data-testid="home-projet"]');
+    expect(block).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="home-projet-offer"]')).toBeTruthy();
+
+    fixture.nativeElement.querySelector('[data-testid="home-projet-start"]').click();
+    const created = http.expectOne('http://localhost:8080/api/ext/projet');
+    expect(created.request.method).toBe('POST');
+    created.flush({
+      visible: true,
+      offer: false,
+      open: {
+        id: 9,
+        step: 'idee',
+        question: 'Quel projet aimerais-tu réaliser ?',
+        attendu: 'libre',
+        messages: [],
+      },
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="home-projet-question"]').textContent).toContain(
+      'Quel projet aimerais-tu réaliser',
+    );
+    expect(fixture.nativeElement.querySelector('[data-testid="home-projet-input"]')).toBeTruthy();
+    http.verify();
+  });
+
+  it('affiche le message d’erreur API sans inventer d’image', () => {
+    const { fixture, http } = setup();
+    flushHome(http, {
+      visible: true,
+      offer: false,
+      open: {
+        id: 9,
+        step: 'image',
+        question: 'Créer une image ?',
+        attendu: 'creer-passer',
+      },
+    });
+    settleHumeur(http);
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('[data-testid="home-projet-btn-creer"]').click();
+    const answer = http.expectOne('http://localhost:8080/api/ext/projet/reponse');
+    expect(answer.request.body).toEqual({ text: 'creer' });
+    answer.flush({ message: 'Le besoin image est inactif.' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="home-projet-error"]').textContent).toContain(
+      'Le besoin image est inactif.',
+    );
+    expect(fixture.nativeElement.querySelector('[data-testid="home-projet-image"]')).toBeNull();
+    http.verify();
+  });
 });
 
-function flushHome(http: HttpTestingController): void {
+function flushHome(
+  http: HttpTestingController,
+  projet: Record<string, unknown> = { visible: false },
+): void {
   http.expectOne('http://localhost:8080/api/ext/progress').flush({
     xpTotal: 0,
     currentStreak: 0,
@@ -627,10 +700,14 @@ function flushHome(http: HttpTestingController): void {
   http.expectOne('http://localhost:8080/api/ext/today').flush({ mission: null });
   http.expectOne('http://localhost:8080/api/ext/badges').flush({ badges: [], gainedToday: [] });
   http.expectOne('http://localhost:8080/api/ext/featured').flush([]);
+  http.expectOne('http://localhost:8080/api/ext/projet').flush(projet);
 }
 
 function settleHumeur(http: HttpTestingController): void {
   for (const request of http.match((req) => req.url.includes('/api/ext/humeur'))) {
     request.flush({ ask: false, choices: [] });
+  }
+  for (const request of http.match((req) => req.url.includes('/api/ext/projet'))) {
+    request.flush({ visible: false });
   }
 }

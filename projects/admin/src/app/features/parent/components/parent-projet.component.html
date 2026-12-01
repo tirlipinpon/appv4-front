@@ -1,0 +1,108 @@
+@if (loading()) {
+  <p class="parent-projet-status" data-testid="parent-projet-loading">Chargement du projet…</p>
+} @else if (visible()) {
+  <section class="parent-projet" data-testid="parent-projet">
+    <header class="parent-projet-head">
+      <h3>Projet</h3>
+    </header>
+
+    @if (error(); as message) {
+      <p class="parent-projet-error" data-testid="parent-projet-error">{{ message }}</p>
+    }
+
+    @if (canDecide() && open() === null) {
+      <div class="parent-projet-actions" data-testid="parent-projet-auth">
+        @if (!offer()) {
+          <button
+            mat-stroked-button
+            type="button"
+            data-testid="parent-projet-allow"
+            [disabled]="busy()"
+            (click)="allow(true)"
+          >
+            Autoriser l'offre
+          </button>
+        } @else {
+          <button
+            mat-stroked-button
+            type="button"
+            data-testid="parent-projet-withdraw"
+            [disabled]="busy()"
+            (click)="allow(false)"
+          >
+            Retirer l'offre
+          </button>
+        }
+      </div>
+    }
+
+    @if (offer() && open() === null) {
+      <p class="parent-projet-offer" data-testid="parent-projet-offer">Offre ouverte pour l'enfant.</p>
+    }
+
+    @if (open(); as fil) {
+      <div class="parent-projet-fil" data-testid="parent-projet-open">
+        @for (message of fil.messages ?? []; track $index) {
+          <p>{{ message }}</p>
+        }
+        @if (fil.understood) {
+          <p data-testid="parent-projet-understood">{{ fil.understood }}</p>
+        }
+        @if (fil.question) {
+          <p data-testid="parent-projet-question">{{ fil.question }}</p>
+        }
+        @if (fil.pack?.resume) {
+          <p data-testid="parent-projet-resume">{{ fil.pack.resume }}</p>
+        }
+        @for (image of fil.images ?? []; track $index) {
+          <img class="parent-projet-image" [src]="imageSrc(image)" alt="" />
+        }
+        @if (canDecide()) {
+          <button
+            mat-flat-button
+            color="warn"
+            type="button"
+            data-testid="parent-projet-stop"
+            [disabled]="busy()"
+            (click)="stop()"
+          >
+            Arrêter
+          </button>
+        }
+      </div>
+    }
+
+    @if (closed().length > 0) {
+      <ul class="parent-projet-closed" data-testid="parent-projet-closed">
+        @for (item of closed(); track item.id) {
+          <li [attr.data-testid]="'parent-projet-closed-' + item.id">
+            <p class="parent-projet-state">{{ item.state }}</p>
+            @if (item.stopPhrase) {
+              <p data-testid="parent-projet-stop-phrase">{{ item.stopPhrase }}</p>
+            }
+            @if (item.pack?.resume) {
+              <p>{{ item.pack.resume }}</p>
+            }
+            @for (image of item.images ?? []; track $index) {
+              <img class="parent-projet-image" [src]="imageSrc(image)" alt="" />
+            }
+            @if (item.validated === true) {
+              <p data-testid="parent-projet-validated">Validé</p>
+            } @else if (canValidate(item)) {
+              <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                data-testid="parent-projet-validate"
+                [disabled]="busy()"
+                (click)="validate(item)"
+              >
+                Valider
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

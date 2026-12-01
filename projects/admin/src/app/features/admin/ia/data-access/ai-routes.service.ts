@@ -36,6 +36,10 @@ export class AiRoutesService {
     return this.http.put<RouteResponse>(`${environment.apiBaseUrl}/admin/ai/routes/${code}/active`, { active: actif });
   }
 
+  consigne(code: string, consigne: string): Observable<RouteResponse> {
+    return this.http.put<RouteResponse>(`${environment.apiBaseUrl}/admin/ai/routes/${code}/consigne`, { consigne });
+  }
+
   usage(from: string, to: string): Observable<UsageResponse> {
     let params = new HttpParams();
     if (from.length > 0) {
