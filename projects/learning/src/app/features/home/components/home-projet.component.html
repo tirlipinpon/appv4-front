@@ -1,0 +1,145 @@
+@if (loading()) {
+  <p class="home-projet-status" data-testid="home-projet-loading">Chargement…</p>
+} @else if (showBlock()) {
+  <section class="home-projet" data-testid="home-projet">
+    <header class="home-projet-head">
+      <h2>Projet</h2>
+    </header>
+
+    @if (error(); as message) {
+      <p class="home-projet-error" data-testid="home-projet-error">{{ message }}</p>
+    }
+
+    @if (showOffer()) {
+      <p class="home-projet-offer" data-testid="home-projet-offer">
+        Tu peux démarrer un projet guidé.
+      </p>
+      <button
+        type="button"
+        class="home-projet-start"
+        data-testid="home-projet-start"
+        [disabled]="busy()"
+        (click)="start()"
+      >
+        Commencer
+      </button>
+    }
+
+    @if (open(); as fil) {
+      <div class="home-projet-fil" data-testid="home-projet-open">
+        @for (message of fil.messages ?? []; track $index) {
+          <p class="home-projet-message" data-testid="home-projet-message">{{ message }}</p>
+        }
+        @if (fil.understood) {
+          <p class="home-projet-understood" data-testid="home-projet-understood">{{ fil.understood }}</p>
+        }
+        @if (fil.question) {
+          <p class="home-projet-question" data-testid="home-projet-question">{{ fil.question }}</p>
+        }
+        @if (fil.pack; as pack) {
+          <div class="home-projet-pack" data-testid="home-projet-pack">
+            @if (pack.idea) {
+              <p data-testid="home-projet-pack-idea">{{ pack.idea }}</p>
+            }
+            @if ((pack.choices ?? []).length > 0) {
+              <ul data-testid="home-projet-pack-choices">
+                @for (choice of pack.choices ?? []; track $index) {
+                  <li>{{ choice }}</li>
+                }
+              </ul>
+            }
+            @if (pack.resume) {
+              <p data-testid="home-projet-pack-resume">{{ pack.resume }}</p>
+            }
+            @if (pack.proposition) {
+              <p data-testid="home-projet-pack-proposition">{{ pack.proposition }}</p>
+            }
+          </div>
+        }
+        @if (fil.notice) {
+          <p class="home-projet-notice" data-testid="home-projet-notice">{{ fil.notice }}</p>
+        }
+        @for (image of fil.images ?? []; track $index) {
+          <img class="home-projet-image" [src]="imageSrc(image)" alt="" data-testid="home-projet-image" />
+        }
+        @if ((fil.choices ?? []).length > 0) {
+          <ul class="home-projet-kept" data-testid="home-projet-choices">
+            @for (choice of fil.choices ?? []; track $index) {
+              <li>{{ choice }}</li>
+            }
+          </ul>
+        }
+
+        <div class="home-projet-actions" data-testid="home-projet-actions">
+          @for (action of actions(fil); track action.text + action.label) {
+            <button
+              type="button"
+              class="home-projet-btn"
+              [attr.data-testid]="'home-projet-btn-' + action.text"
+              [disabled]="busy()"
+              (click)="sendButton(action.text)"
+            >
+              {{ action.label }}
+            </button>
+          }
+        </div>
+
+        @if (showTextField(fil)) {
+          <div class="home-projet-compose" data-testid="home-projet-compose">
+            <textarea
+              rows="3"
+              [ngModel]="draft()"
+              (ngModelChange)="draft.set($event)"
+              data-testid="home-projet-input"
+              [disabled]="busy()"
+            ></textarea>
+            <div class="home-projet-compose-actions">
+              @if (canDictate) {
+                <button
+                  type="button"
+                  class="home-projet-btn home-projet-btn--ghost"
+                  data-testid="home-projet-dictate"
+                  [disabled]="busy()"
+                  (click)="dictating() ? stopDictation() : startDictation()"
+                >
+                  {{ dictating() ? 'Stop' : 'Dicter' }}
+                </button>
+              }
+              <button
+                type="button"
+                class="home-projet-btn"
+                data-testid="home-projet-send"
+                [disabled]="busy() || draft().trim().length === 0"
+                (click)="sendText()"
+              >
+                Envoyer
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @if (closed().length > 0) {
+      <ul class="home-projet-closed" data-testid="home-projet-closed">
+        @for (item of closed(); track item.id) {
+          <li class="home-projet-closed-item" [attr.data-testid]="'home-projet-closed-' + item.id">
+            <p class="home-projet-closed-state">{{ stateLabel(item) }}</p>
+            @if (item.stopPhrase) {
+              <p data-testid="home-projet-stop-phrase">{{ item.stopPhrase }}</p>
+            }
+            @if (item.pack?.resume) {
+              <p>{{ item.pack.resume }}</p>
+            }
+            @for (image of item.images ?? []; track $index) {
+              <img class="home-projet-image" [src]="imageSrc(image)" alt="" />
+            }
+            @if (item.validated === true) {
+              <p data-testid="home-projet-validated">Validé</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
