@@ -1,12 +1,22 @@
 /**
- * Courbe d'évolution par espace.
- * Choix retenu : variante C du prototype `prototype/temps-evolution`
- * (une courbe par espace, période libre, axes gradués).
+ * Évolution du temps par espace, sur une seule échelle.
  * Les jours sans activité valent 0. Les secondes viennent des journées déjà lues.
+ * Un barre empilé Chart.js : la hauteur d'un jour se compare aux autres, la couleur dit l'espace.
  */
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, input, signal, viewChild } from '@angular/core';
+import {
+  BarController,
+  BarElement,
+  CategoryScale,
+  Chart,
+  LinearScale,
+  Tooltip,
+  type ChartConfiguration,
+} from 'chart.js';
 
 import type { JourneeMonthResponse } from '../../core/api/api-models';
+
+Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
 const SPACES = [
   { code: 'accueil', label: 'Accueil', color: '#2f6fed' },
@@ -18,7 +28,20 @@ const SPACES = [
   { code: 'profil', label: 'Profil', color: '#5c6b7a' },
 ] as const;
 
-interface DayPoint { day: number; iso: string; seconds: Record<string, number> };
+interface DayPoint {
+  day: number;
+  iso: string;
+  seconds: Record<string, number>;
+}
+
+interface LegendItem {
+  code: string;
+  label: string;
+  color: string;
+  delta: string;
+  sign: string;
+  shown: boolean;
+}
 
 @Component({
   selector: 'app-parent-temps-evolution',
@@ -43,43 +66,36 @@ interface DayPoint { day: number; iso: string; seconds: Record<string, number> }
           <input data-testid="parent-temps-to" type="date" [value]="to()" (change)="setTo($event)" />
         </label>
       </div>
-      <div class="grid">
-        @for (card of cards(); track card.code) {
-          <article>
-            <header>
-              <strong>{{ card.label }}</strong>
-              <span [attr.data-sign]="card.sign">{{ card.delta }}</span>
-            </header>
-            <svg viewBox="0 0 360 150" role="img" [attr.aria-label]="'Courbe ' + card.label">
-              <line x1="44" y1="12" x2="44" y2="112" stroke="#8b97a8" />
-              <line x1="44" y1="112" x2="344" y2="112" stroke="#8b97a8" />
-              @for (tick of card.yTicks; track tick.label) {
-                <line [attr.x1]="40" [attr.x2]="44" [attr.y1]="tick.y" [attr.y2]="tick.y" stroke="#8b97a8" />
-                <text [attr.x]="36" [attr.y]="tick.y + 3" text-anchor="end">{{ tick.label }}</text>
-              }
-              @for (tick of card.xTicks; track tick.x) {
-                <line [attr.x1]="tick.x" [attr.x2]="tick.x" y1="112" y2="116" stroke="#8b97a8" />
-                <text [attr.x]="tick.x" y="130" text-anchor="middle">{{ tick.label }}</text>
-              }
-              <path [attr.d]="card.path" [attr.stroke]="card.color" fill="none" stroke-width="2" />
-            </svg>
-          </article>
-        }
+      <div class="plot">
+        <canvas #canvas aria-hidden="true"></canvas>
       </div>
+      <ul class="legend">
+        @for (item of legend(); track item.code) {
+          <li>
+            <button type="button" [attr.aria-pressed]="item.shown" (click)="toggle(item.code)">
+              <span class="swatch" [style.background]="item.color"></span>
+              {{ item.label }}
+              <span [attr.data-sign]="item.sign">{{ item.delta }}</span>
+            </button>
+          </li>
+        }
+      </ul>
     </section>
   `,
   styles: `
-    .evolution { margin-top: 1.5rem; }
-    h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+    .evolution { margin-top: 2.5rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.35rem; font-weight: 650; letter-spacing: -0.03em; }
     .controls { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.75rem; color: var(--app-text-muted); }
-    select, input { margin-left: 0.4rem; border: 1px solid var(--app-outline); border-radius: 999px; padding: 0.25rem 0.7rem; font: inherit; color: var(--app-text); background: var(--app-surface-card); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0.6rem; }
-    article { border: 1px solid var(--app-outline); border-radius: 0.8rem; padding: 0.6rem 0.8rem; background: var(--app-surface-card); }
-    header { display: flex; justify-content: space-between; gap: 0.5rem; }
-    [data-sign='plus'] { color: #2f9e44; }
-    [data-sign='moins'] { color: #9b1c1c; }
-    svg { width: 100%; height: auto; }
-    text { font-size: 9px; fill: #5c6b7a; }
+    select, input { margin-left: 0.4rem; border: 1px solid var(--app-outline); border-radius: 999px; padding: 0.25rem 0.7rem; font: inherit; color: var(--app-text); background: var(--app-surface-card); caret-color: var(--app-primary); }
+    select:focus-visible, input:focus-visible, .legend button:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+    .plot { position: relative; height: 22rem; border: 1px solid var(--app-outline); border-radius: 12px; background: var(--app-surface-card); box-shadow: 0 10px 24px rgb(6 10 18 / 28%); padding: 0.85rem 0.6rem 0.4rem; }
+    canvas { display: block; width: 100% !important; height: 100% !important; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+    .legend button { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--app-outline); border-radius: 999px; background: var(--app-surface-card); color: var(--app-text); padding: 0.3rem 0.7rem; font: inherit; cursor: pointer; }
+    .legend button[aria-pressed='false'] { opacity: 0.4; }
+    .swatch { width: 0.7rem; height: 0.7rem; border-radius: 999px; }
+    [data-sign='plus'] { color: var(--app-success); }
+    [data-sign='moins'] { color: var(--app-error); }
   `,
 })
 export class ParentTempsEvolution {
@@ -87,6 +103,8 @@ export class ParentTempsEvolution {
   readonly period = signal(30);
   readonly from = signal('');
   readonly to = signal('');
+  private readonly hidden = signal<ReadonlySet<string>>(new Set());
+  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
   private readonly days = computed(() => daysOf(this.month()));
   private readonly endDay = computed(
@@ -103,6 +121,21 @@ export class ParentTempsEvolution {
     return sliceTo(this.days(), this.endDay(), this.period());
   });
 
+  readonly legend = computed(() => legendOf(this.window(), this.hidden()));
+
+  constructor() {
+    effect((onCleanup) => {
+      const days = this.window();
+      const hidden = this.hidden();
+      const ref = this.canvas();
+      if (ref == null) {
+        return;
+      }
+      const chart = new Chart(ref.nativeElement, configuration(ref.nativeElement, days, hidden));
+      onCleanup(() => chart.destroy());
+    });
+  }
+
   setPeriod(event: Event): void {
     this.from.set('');
     this.to.set('');
@@ -117,46 +150,107 @@ export class ParentTempsEvolution {
     this.to.set((event.target as HTMLInputElement).value);
   }
 
-  cards(): CurveCard[] {
-    const days = this.window();
-    return SPACES.map((space) => {
-      const max = Math.max(60, ...days.map((day) => day.seconds[space.code] ?? 0));
-      const plot = plotBox(days.length);
-      const path = days
-        .map((day, index) => {
-          const x = plot.x(index);
-          const y = plot.y((day.seconds[space.code] ?? 0) / max);
-          return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-        })
-        .join(' ');
-      const mid = Math.floor(days.length / 2);
-      const before = days.slice(0, mid).reduce((sum, day) => sum + (day.seconds[space.code] ?? 0), 0);
-      const after = days.slice(mid).reduce((sum, day) => sum + (day.seconds[space.code] ?? 0), 0);
-      const gap = after - before;
-      return {
-        code: space.code,
-        label: space.label,
-        color: space.color,
-        path,
-        delta: `${gap >= 0 ? '+' : '−'}${minuteLabel(Math.abs(gap))}`,
-        sign: gap > 0 ? 'plus' : gap < 0 ? 'moins' : 'nul',
-        yTicks: [0, 0.5, 1].map((step) => ({ y: plot.y(step), label: axisLabel(max * step) })),
-        xTicks: plot.xTicks(days),
-      };
-    });
+  toggle(code: string): void {
+    const next = new Set(this.hidden());
+    if (next.has(code)) {
+      next.delete(code);
+    } else {
+      next.add(code);
+    }
+    this.hidden.set(next);
   }
 }
 
-interface CurveCard {
-  code: string;
-  label: string;
-  color: string;
-  path: string;
-  delta: string;
-  sign: string;
-  yTicks: { y: number; label: string }[];
-  xTicks: { x: number; label: string }[];
-};
+function configuration(
+  canvas: HTMLCanvasElement,
+  days: DayPoint[],
+  hidden: ReadonlySet<string>,
+): ChartConfiguration<'bar'> {
+  const style = getComputedStyle(canvas);
+  const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+  const tick = read('--app-text-muted', '#c9d6ea');
+  const text = read('--app-text', '#f3f6fb');
+  const card = read('--app-surface-card', '#1c283c');
+  const outline = read('--app-outline', '#3a4a63');
+  const font = read('--app-font', 'Roboto, "Helvetica Neue", sans-serif');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  return {
+    type: 'bar',
+    data: {
+      labels: days.map((day) => `${day.iso.slice(8, 10)}/${day.iso.slice(5, 7)}`),
+      datasets: SPACES.map((space) => ({
+        label: space.label,
+        data: days.map((day) => day.seconds[space.code] ?? 0),
+        backgroundColor: space.color,
+        stack: 'temps',
+        hidden: hidden.has(space.code),
+        borderWidth: 0,
+        borderRadius: 2,
+        maxBarThickness: 28,
+      })),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: reduce ? false : { duration: 220, easing: 'easeOutQuart' },
+      interaction: { mode: 'index', intersect: false },
+      datasets: { bar: { categoryPercentage: 0.72, barPercentage: 0.9 } },
+      plugins: {
+        tooltip: {
+          backgroundColor: card,
+          titleColor: text,
+          bodyColor: tick,
+          borderColor: outline,
+          borderWidth: 1,
+          padding: 10,
+          cornerRadius: 8,
+          filter: (item) => Number(item.raw) > 0,
+          callbacks: {
+            label: (item) => `${item.dataset.label} : ${axisLabel(Number(item.raw))}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          stacked: true,
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: tick, font: { family: font, size: 12 }, maxRotation: 0, autoSkip: true, padding: 8 },
+        },
+        y: {
+          stacked: true,
+          beginAtZero: true,
+          grid: { color: outline, drawTicks: false },
+          border: { display: false },
+          ticks: {
+            color: tick,
+            font: { family: font, size: 12 },
+            padding: 8,
+            callback: (value) => axisLabel(Number(value)),
+          },
+        },
+      },
+    },
+  };
+}
+
+function legendOf(days: DayPoint[], hidden: ReadonlySet<string>): LegendItem[] {
+  return SPACES.map((space) => {
+    const mid = Math.floor(days.length / 2);
+    const before = days.slice(0, mid).reduce((sum, day) => sum + (day.seconds[space.code] ?? 0), 0);
+    const after = days.slice(mid).reduce((sum, day) => sum + (day.seconds[space.code] ?? 0), 0);
+    const gap = after - before;
+    return {
+      code: space.code,
+      label: space.label,
+      color: space.color,
+      delta: `${gap >= 0 ? '+' : '−'}${minuteLabel(Math.abs(gap))}`,
+      sign: gap > 0 ? 'plus' : gap < 0 ? 'moins' : 'nul',
+      shown: !hidden.has(space.code),
+    };
+  });
+}
 
 function daysOf(month: JourneeMonthResponse | null): DayPoint[] {
   if (month?.year == null || month.month == null) {
@@ -204,31 +298,4 @@ function axisLabel(seconds: number): string {
     return `${Math.round(seconds)} s`;
   }
   return `${Math.round(seconds / 60)} min`;
-}
-
-function plotBox(count: number): {
-  x: (index: number) => number;
-  y: (ratio: number) => number;
-  xTicks: (days: DayPoint[]) => { x: number; label: string }[];
-} {
-  const left = 44;
-  const right = 344;
-  const top = 12;
-  const bottom = 112;
-  const span = Math.max(1, count - 1);
-  return {
-    x: (index) => left + (index * (right - left)) / span,
-    y: (ratio) => bottom - ratio * (bottom - top),
-    xTicks: (days) => {
-      if (days.length === 0) {
-        return [];
-      }
-      const indexes =
-        days.length <= 6 ? days.map((_, index) => index) : [0, Math.floor((days.length - 1) / 2), days.length - 1];
-      return indexes.map((index) => ({
-        x: left + (index * (right - left)) / span,
-        label: `${days[index].iso.slice(8, 10)}/${days[index].iso.slice(5, 7)}`,
-      }));
-    },
-  };
 }

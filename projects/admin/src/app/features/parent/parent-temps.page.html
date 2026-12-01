@@ -2,41 +2,44 @@
   <app-space-header />
 
   <main class="content content-wide">
-    <h1>Temps</h1>
+    <div class="band">
+      <section class="card who">
+        <h1>Temps</h1>
 
-    @if (loading()) {
-      <p>Chargement…</p>
-    }
-    @if (error(); as message) {
-      <p class="error" role="alert" data-testid="parent-temps-error">{{ message }}</p>
-    }
-
-    @if (children().length > 0) {
-      <div class="picks">
-        @for (child of children(); track child.id) {
-          <button
-            type="button"
-            [attr.data-testid]="'parent-temps-pick-' + child.id"
-            [attr.aria-current]="child.id === selectedId() ? 'true' : null"
-            (click)="select(child.id)"
-          >
-            {{ child.firstName }}
-          </button>
+        @if (loading()) {
+          <p class="status">Chargement…</p>
         }
-      </div>
-    }
+        @if (error(); as message) {
+          <p class="error" role="alert" data-testid="parent-temps-error">{{ message }}</p>
+        }
 
-    @if (selected(); as child) {
-      <p class="child" data-testid="parent-temps-child">{{ child.firstName }} {{ child.lastName }}</p>
-    }
+        @if (children().length > 0) {
+          <div class="picks">
+            @for (child of children(); track child.id) {
+              <button
+                type="button"
+                [attr.data-testid]="'parent-temps-pick-' + child.id"
+                [attr.aria-current]="child.id === selectedId() ? 'true' : null"
+                (click)="select(child.id)"
+              >
+                {{ child.firstName }}
+              </button>
+            }
+          </div>
+        }
 
-    @if (month(); as shown) {
-      @if (shown.plafond; as plafond) {
-        <section class="plafond" data-testid="parent-temps-plafond">
+        @if (selected(); as child) {
+          <p class="child" data-testid="parent-temps-child">{{ child.firstName }} {{ child.lastName }}</p>
+        }
+      </section>
+
+      @if (month()?.plafond; as plafond) {
+        <section class="card limit" data-testid="parent-temps-plafond">
           @if (plafond.editable === true) {
-            <label>
+            <label class="figure-row">
               Plafond
               <input
+                class="figure"
                 data-testid="parent-temps-limit"
                 type="number"
                 step="any"
@@ -44,13 +47,15 @@
                 (input)="onDraft($event)"
               />
             </label>
-            <button type="button" data-testid="parent-temps-save" (click)="save()">Enregistrer</button>
-            <button type="button" data-testid="parent-temps-clear" (click)="clear()">Retirer</button>
+            <div class="actions">
+              <button type="button" class="save" data-testid="parent-temps-save" (click)="save()">Enregistrer</button>
+              <button type="button" data-testid="parent-temps-clear" (click)="clear()">Retirer</button>
+            </div>
           } @else {
-            <p>
+            <p class="figure-row">
               Plafond
               @if (plafond.limitMinutes !== undefined && plafond.limitMinutes !== null) {
-                <span data-testid="parent-temps-limit">{{ plafond.limitMinutes }}</span>
+                <span class="figure" data-testid="parent-temps-limit">{{ plafond.limitMinutes }}</span>
               }
             </p>
           }
@@ -59,7 +64,11 @@
           }
         </section>
       }
+    </div>
+
+    @if (month(); as shown) {
       <app-journee-month
+        layout="desk"
         [month]="shown"
         [todayPhrase]="shown.plafond?.message ?? ''"
         testId="parent-temps"

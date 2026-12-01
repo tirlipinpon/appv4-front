@@ -6,6 +6,7 @@ import { SpaceHeader } from '../../core/layout/space-header';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { ParentChildrenService } from './data-access/parent-children.service';
 import { ParentProgressService } from './data-access/parent-progress.service';
+import { ParentSuivisChart, type SuivisChartModel } from './parent-suivis-chart';
 
 type MissionDay = NonNullable<ParentProgressResponse['dailyMissionDays']>[number];
 
@@ -15,26 +16,16 @@ interface WeekGroup<T> {
   days: T[];
 }
 
-interface ChartPoint {
-  label: string;
-  x: number;
-  y: number;
-  on: boolean;
-}
-
-interface ChartTick {
-  label: string;
-  x?: number;
-  y?: number;
-}
+type Forme = NonNullable<ParentProgressResponse['repeatedErrorPatterns']>[number];
+type RecentSuccess = NonNullable<ParentProgressResponse['recentSuccess']>;
 
 /**
  * Page Suivi du parent (ADMIN-83).
- * La courbe, la semaine, la mission et les blocs viennent de la lecture. La page ne calcule pas l'XP.
+ * Les graphiques, la semaine, la mission et les blocs viennent de la lecture. La page ne calcule pas l'XP.
  */
 @Component({
   selector: 'app-parent-suivis-page',
-  imports: [SpaceHeader],
+  imports: [SpaceHeader, ParentSuivisChart],
   templateUrl: './parent-suivis.page.html',
   styleUrl: './parent-suivis.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,7 +58,13 @@ export class ParentSuivisPage implements OnInit {
     return week.days.find((day) => day.date === this.missionPicked()) ?? week.days[week.days.length - 1] ?? null;
   });
   readonly week = computed(() => this.weeks()[this.weekIndex()] ?? null);
-  readonly chart = computed(() => draw(this.progress()?.days ?? [], this.week()?.key ?? null));
+  readonly chart = computed(() => evolutionChart(this.progress()?.days ?? [], this.week()?.key ?? null));
+  readonly weekChart = computed(() => {
+    const week = this.weeks()[this.weekIndex()];
+    return week == null || week.days.length === 0 ? null : weekCombo(week.days);
+  });
+  readonly successChart = computed(() => gaugeChart(this.progress()?.recentSuccess));
+  readonly formeChart = computed(() => formeBars(this.progress()?.repeatedErrorPatterns ?? []));
 
   ngOnInit(): void {
     this.childrenApi.load().subscribe({
@@ -165,6 +162,15 @@ export class ParentSuivisPage implements OnInit {
     return value != null;
   }
 
+  hasNotes(shown: ParentProgressResponse): boolean {
+    return (
+      shown.trend != null ||
+      shown.bestTimeSlotLabel != null ||
+      shown.averageSessionMinutes != null ||
+      (shown.repeatedErrorPatterns?.length ?? 0) > 0
+    );
+  }
+
   gained(value: number | null | undefined): string {
     const amount = value ?? 0;
     return amount > 0 ? `+${amount}` : String(amount);
@@ -179,6 +185,7 @@ export class ParentSuivisPage implements OnInit {
 
   private load(childId: number): void {
     this.error.set(null);
+    this.progress.set(null);
     this.loading.set(true);
     const request = ++this.request;
     this.progressApi.read(childId).subscribe({
@@ -267,55 +274,84 @@ function dayLabel(iso: string): string {
   return `${clean.charAt(0).toUpperCase()}${clean.slice(1)} ${day}`;
 }
 
-function draw(days: ProgressDayResponse[], weekKey: string | null): {
-  width: number;
-  height: number;
-  padL: number;
-  base: number;
-  top: number;
-  path: string;
-  yTicks: ChartTick[];
-  xTicks: ChartTick[];
-  points: ChartPoint[];
-} | null {
+function evolutionChart(days: ProgressDayResponse[], weekKey: string | null): SuivisChartModel | null {
   const dated = days.filter((day): day is ProgressDayResponse & { date: string } => day.date != null);
   if (dated.length === 0) {
     return null;
   }
-  const width = 640;
-  const height = 210;
-  const padL = 44;
-  const base = 168;
-  const top = 22;
-  const peak = Math.max(...dated.map((day) => day.xpTotal ?? 0), 1);
-  const step = peak <= 50 ? 10 : 20;
-  const max = Math.ceil(peak / step) * step;
-  const xAt = (index: number) => padL + (index * (width - padL - 16)) / Math.max(dated.length - 1, 1);
-  const yAt = (value: number) => top + (1 - value / max) * (base - top);
-  const yTicks: ChartTick[] = [];
-  for (let value = 0; value <= max; value += step) {
-    yTicks.push({ label: String(value), y: yAt(value) });
-  }
-  const xTicks = dated
-    .map((day, index) => ({ day, index }))
-    .filter(({ index }) => index % 7 === 0 || index === dated.length - 1)
-    .map(({ day, index }) => ({ label: dayLabel(day.date), x: xAt(index) }));
+  const values = dated.map((day) => day.xpTotal ?? 0);
+  const { max, step } = scaleOf(values);
+  const labels = dated.map((day) => dayLabel(day.date));
   return {
-    width,
-    height,
-    padL,
-    base,
-    top,
-    path: dated
-      .map((day, index) => `${index === 0 ? 'M' : 'L'} ${xAt(index).toFixed(1)} ${yAt(day.xpTotal ?? 0).toFixed(1)}`)
-      .join(' '),
-    yTicks,
-    xTicks,
-    points: dated.map((day, index) => ({
-      label: day.date,
-      x: xAt(index),
-      y: yAt(day.xpTotal ?? 0),
-      on: weekKey != null && mondayOf(day.date) === weekKey,
-    })),
+    type: 'line',
+    aria: "Évolution de l'XP",
+    labels,
+    summary: [...tickLabels(max, step), ...labels],
+    yMax: max,
+    yStep: step,
+    emphasis: dated.map((day) => weekKey != null && mondayOf(day.date) === weekKey),
+    series: [{ label: 'XP total', role: 'line', values }],
   };
+}
+
+function weekCombo(days: ProgressDayResponse[]): SuivisChartModel {
+  const labels = days.map((day) => (day.date == null ? '' : dayLabel(day.date)));
+  return {
+    type: 'combo',
+    aria: 'Réussis, ratés et XP du jour',
+    labels,
+    summary: labels,
+    series: [
+      { label: 'Réussis', role: 'bar', values: days.map((day) => day.passed ?? null) },
+      { label: 'Ratés', role: 'bar', values: days.map((day) => day.failed ?? null) },
+      { label: 'XP du jour', role: 'line', values: days.map((day) => day.xpGained ?? 0) },
+    ],
+  };
+}
+
+function gaugeChart(success: RecentSuccess | null | undefined): SuivisChartModel | null {
+  if (success?.successRate == null) {
+    return null;
+  }
+  const rate = success.successRate;
+  const arc = Math.max(0, Math.min(100, rate));
+  return {
+    type: 'gauge',
+    aria: 'Réussite',
+    labels: ['Réussite', ''],
+    summary: [rate.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })],
+    series: [{ label: 'Réussite', role: 'arc', values: [arc, Math.max(0, 100 - arc)] }],
+  };
+}
+
+function formeBars(formes: Forme[]): SuivisChartModel | null {
+  const rows = formes.filter((forme) => forme.label != null && forme.count != null);
+  if (rows.length === 0) {
+    return null;
+  }
+  return {
+    type: 'bar',
+    aria: 'Ratés',
+    labels: rows.map((forme) => forme.label ?? ''),
+    summary: rows.map((forme) => `${forme.label} ${forme.count}`),
+    series: [{ label: 'Raté', role: 'bar', values: rows.map((forme) => forme.count ?? 0) }],
+  };
+}
+
+function scaleOf(values: number[]): { max: number; step: number } {
+  const peak = Math.max(...values, 1);
+  const rough = Math.max(peak / 5, 1);
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const residual = rough / magnitude;
+  const nice = residual <= 1 ? 1 : residual <= 2 ? 2 : residual <= 5 ? 5 : 10;
+  const step = Math.max(1, nice * magnitude);
+  return { max: Math.ceil(peak / step) * step, step };
+}
+
+function tickLabels(max: number, step: number): string[] {
+  const labels: string[] = [];
+  for (let value = 0; value <= max; value += step) {
+    labels.push(String(value));
+  }
+  return labels;
 }
