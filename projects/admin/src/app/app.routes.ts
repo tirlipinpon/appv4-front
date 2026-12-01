@@ -73,12 +73,23 @@ export const routes: Routes = [
       import('./features/admin/humeurs/humeurs.routes').then((m) => m.HUMEURS_ROUTES),
   },
   {
+    path: 'admin/horaires',
+    canActivate: [recoveryPromptGuard],
+    loadChildren: () =>
+      import('./features/admin/horaires/horaires.routes').then((m) => m.HORAIRES_ROUTES),
+  },
+  {
     path: 'admin/teacher-requests',
     canActivate: [recoveryPromptGuard],
     loadChildren: () =>
       import('./features/admin/teacher-requests/teacher-requests.routes').then(
         (m) => m.TEACHER_REQUESTS_ROUTES,
       ),
+  },
+  {
+    path: 'admin/ia',
+    canActivate: [recoveryPromptGuard],
+    loadChildren: () => import('./features/admin/ia/ia.routes').then((m) => m.IA_ROUTES),
   },
   {
     path: 'auth/callback/google',

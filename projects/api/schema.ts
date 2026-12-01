@@ -111,6 +111,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/parent/children/{id}/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choisir dans quels classements l'enfant apparaît */
+        put: operations["saveParentChildRanking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/parent/children/{childId}/sejours/plafond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Poser ou retirer le plafond du jour */
+        put: operations["saveParentPlafond"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/int/admin/humeurs/{id}": {
         parameters: {
             query?: never;
@@ -124,6 +158,58 @@ export interface paths {
         post?: never;
         /** Retirer un choix d'humeur */
         delete: operations["deleteHumeurChoice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/app-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire les horaires de l'app enfant */
+        get: operations["readAppHours"];
+        /** Changer les horaires de l'app enfant */
+        put: operations["updateAppHours"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/ai/routes/{taskCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changer le fournisseur et le modèle d'un besoin */
+        put: operations["changeAiRoute"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/ai/routes/{taskCode}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Activer ou désactiver un besoin */
+        put: operations["setAiRouteActive"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -921,6 +1007,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/admin/ai/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire les besoins et les fournisseurs branchables */
+        get: operations["listAiRoutes"];
+        put?: never;
+        /** Ajouter un besoin */
+        post: operations["createAiRoute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/ai/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire les connexions de modèles */
+        get: operations["listAiConnections"];
+        put?: never;
+        /** Ajouter une connexion de modèle */
+        post: operations["createAiConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/ai/connections/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Essayer une connexion de modèle */
+        post: operations["testAiConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ext/subjects/{subjectId}/questions/{questionId}/play": {
         parameters: {
             query?: never;
@@ -983,6 +1122,23 @@ export interface paths {
         put?: never;
         /** Enregistrer une tentative et renvoyer le score */
         post: operations["submitChildQuestionAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ext/sejour/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envoyer un signal de séjour */
+        post: operations["signalChildSejour"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1143,6 +1299,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/teacher/students/{childId}/sejours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire le mois d'un élève, une journée par jour */
+        get: operations["listTeacherSejours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/int/teacher/question-gamification": {
         parameters: {
             query?: never;
@@ -1252,7 +1425,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lire la dernière humeur de chaque enfant */
+        /** Lire les humeurs de chaque enfant */
         get: operations["listParentHumeurs"];
         put?: never;
         post?: never;
@@ -1288,6 +1461,40 @@ export interface paths {
         };
         /** Lire les parents déjà en partage */
         get: operations["listChildHolders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/parent/children/{childId}/sejours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire le mois d'un enfant, une journée par jour */
+        get: operations["listParentSejours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/parent/children/{childId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire la photo, les jours d'XP, la mission et les quatre lectures */
+        get: operations["readParentProgress"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1432,6 +1639,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/admin/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire la consommation d'une période UTC */
+        get: operations["readAiUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/ai/route-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire l'historique des changements de modèle */
+        get: operations["listAiRouteChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/ai/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire les fournisseurs et modèles des catalogues */
+        get: operations["readAiCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ext/today": {
         parameters: {
             query?: never;
@@ -1512,6 +1770,57 @@ export interface paths {
          * @deprecated
          */
         get: operations["getChildPlayQuestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ext/sejour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire la popup et si cet appareil tient le séjour */
+        get: operations["readChildSejour"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ext/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire un classement de l'enfant connecté */
+        get: operations["readChildRanking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ext/ranking/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire la photo d'un enfant du classement */
+        get: operations["readChildRankingPhoto"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2109,6 +2418,31 @@ export interface components {
              * @description Un transfert en attente vaut 1. Zéro si ce parent ne gère pas la fiche.
              */
             pendingTransferCount?: number;
+            /** @description Où l'enfant apparaît. Toutes les cases sont cochées tant que rien n'est enregistré. */
+            ranking?: components["schemas"]["ParentRankingCase"][];
+        };
+        ParentRankingCase: {
+            code?: string;
+            label?: string;
+            checked?: boolean;
+        };
+        SaveParentRankingRequest: {
+            classe?: boolean;
+            annee?: boolean;
+            pays?: boolean;
+            tous?: boolean;
+            age?: boolean;
+            amitie?: boolean;
+        };
+        PlafondRequest: {
+            limitMinutes?: number;
+        };
+        PlafondResponse: {
+            /** Format: int32 */
+            limitMinutes?: number;
+            exceeded?: boolean;
+            message?: string;
+            editable?: boolean;
         };
         HumeurChoiceRequest: {
             icon?: string;
@@ -2119,6 +2453,29 @@ export interface components {
             id?: number;
             icon?: string;
             word?: string;
+        };
+        AppHoursRequest: {
+            opensAt?: string;
+            closesAt?: string;
+        };
+        AppHoursResponse: {
+            opensAt?: string;
+            closesAt?: string;
+            closedMessage?: string;
+        };
+        ChangeRouteRequest: {
+            provider?: string;
+            model?: string;
+        };
+        RouteResponse: {
+            code?: string;
+            label?: string;
+            provider?: string;
+            model?: string;
+            active?: boolean;
+        };
+        ActiveRouteRequest: {
+            active?: boolean;
         };
         AvatarPinRequest: {
             zoneCode?: string;
@@ -2420,6 +2777,27 @@ export interface components {
             /** Format: date-time */
             revokedAt?: string;
         };
+        CreateRouteRequest: {
+            code?: string;
+            label?: string;
+            provider?: string;
+            model?: string;
+        };
+        CreateConnexionRequest: {
+            provider?: string;
+            model?: string;
+            apiKey?: string;
+        };
+        ConnexionResponse: {
+            /** Format: int64 */
+            id?: number;
+            provider?: string;
+            model?: string;
+        };
+        EssaiResponse: {
+            success?: boolean;
+            message?: string;
+        };
         OpenPlayRequest: {
             /** Format: uuid */
             playId?: string;
@@ -2584,6 +2962,13 @@ export interface components {
             /** @description Leçon finie. si cet essai vide la leçon. */
             lessonFinishedLabel?: string;
         };
+        ChildSejourSignalRequest: {
+            kind?: string;
+            deviceId?: string;
+            screen?: string;
+            /** Format: int64 */
+            questionId?: number;
+        };
         ChildHumeurAnswerRequest: {
             /** Format: int64 */
             choiceId?: number;
@@ -2711,6 +3096,37 @@ export interface components {
             noClassMessage?: string;
             schools?: components["schemas"]["TeacherStudentSchool"][];
         };
+        JourneeItem: {
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            /** Format: int32 */
+            day?: number;
+            today?: boolean;
+            dateLabel?: string;
+            durationLabel?: string;
+            /** Format: int64 */
+            durationSeconds?: number;
+            lines?: components["schemas"]["JourneeLineItem"][];
+        };
+        JourneeLineItem: {
+            space?: string;
+            label?: string;
+            subjectName?: string;
+            durationLabel?: string;
+            /** Format: int64 */
+            durationSeconds?: number;
+        };
+        JourneeMonthResponse: {
+            monthLabel?: string;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            currentMonth?: boolean;
+            journees?: components["schemas"]["JourneeItem"][];
+        };
         TeacherQuestionDifficultyItem: {
             code?: string;
             label?: string;
@@ -2810,7 +3226,7 @@ export interface components {
             id?: number;
             firstName?: string;
             lastName?: string;
-            humeur?: components["schemas"]["ParentHumeurItem"];
+            humeurs?: components["schemas"]["ParentHumeurItem"][];
         };
         ParentHumeurItem: {
             icon?: string;
@@ -2842,6 +3258,79 @@ export interface components {
             /** Format: int64 */
             userId?: number;
             label?: string;
+        };
+        ParentJourneeMonthResponse: {
+            monthLabel?: string;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            currentMonth?: boolean;
+            journees?: components["schemas"]["JourneeItem"][];
+            plafond?: components["schemas"]["PlafondResponse"];
+        };
+        FailedEssaiResponse: {
+            subjectLabel?: string;
+            prompt?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        FormeResponse: {
+            formCode?: string;
+            /** Format: int32 */
+            count?: number;
+            label?: string;
+        };
+        MissionDayResponse: {
+            /** Format: date */
+            date?: string;
+            objective?: string;
+            /** Format: int32 */
+            progress?: number;
+            /** Format: int32 */
+            target?: number;
+            status?: string;
+            statusLabel?: string;
+            failedEssais?: components["schemas"]["FailedEssaiResponse"][];
+        };
+        ParentProgressResponse: {
+            bestTimeSlotLabel?: string;
+            /** Format: int32 */
+            averageSessionMinutes?: number;
+            trend?: components["schemas"]["TrendResponse"];
+            repeatedErrorPatterns?: components["schemas"]["FormeResponse"][];
+            /** Format: int32 */
+            xpTotal?: number;
+            /** Format: int32 */
+            currentStreak?: number;
+            leagueLabel?: string;
+            recentSuccess?: components["schemas"]["RecentSuccessResponse"];
+            days?: components["schemas"]["ProgressDayResponse"][];
+            dailyMissionSummary?: components["schemas"]["MissionDayResponse"];
+            dailyMissionDays?: components["schemas"]["MissionDayResponse"][];
+        };
+        ProgressDayResponse: {
+            /** Format: date */
+            date?: string;
+            /** Format: int32 */
+            xpGained?: number;
+            /** Format: int32 */
+            xpTotal?: number;
+            /** Format: int32 */
+            passed?: number;
+            /** Format: int32 */
+            failed?: number;
+        };
+        RecentSuccessResponse: {
+            successRate?: number;
+            /** Format: int32 */
+            attemptCount?: number;
+            windowLabel?: string;
+        };
+        TrendResponse: {
+            direction?: string;
+            deltaSuccessPoints?: number;
+            windowLabel?: string;
         };
         TransferResponse: {
             /** Format: int64 */
@@ -2896,6 +3385,66 @@ export interface components {
         HumeurChoiceListResponse: {
             choices?: components["schemas"]["HumeurChoiceItem"][];
         };
+        UsageLineResponse: {
+            /** Format: date */
+            date?: string;
+            code?: string;
+            label?: string;
+            provider?: string;
+            model?: string;
+            /** Format: int32 */
+            calls?: number;
+            /** Format: int32 */
+            tokens?: number;
+        };
+        UsageResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            lines?: components["schemas"]["UsageLineResponse"][];
+        };
+        RoutesResponse: {
+            routes?: components["schemas"]["RouteResponse"][];
+            providers?: string[];
+        };
+        ChangeResponse: {
+            code?: string;
+            label?: string;
+            adminName?: string;
+            dateLabel?: string;
+            timeLabel?: string;
+            oldProvider?: string;
+            oldModel?: string;
+            newProvider?: string;
+            newModel?: string;
+        };
+        ChangesResponse: {
+            changes?: components["schemas"]["ChangeResponse"][];
+        };
+        ConnexionListResponse: {
+            connections?: components["schemas"]["ConnexionResponse"][];
+        };
+        CatalogueResponse: {
+            catalogs?: components["schemas"]["LectureResponse"][];
+            providers?: components["schemas"]["FournisseurResponse"][];
+        };
+        FournisseurResponse: {
+            code?: string;
+            name?: string;
+            models?: components["schemas"]["ModeleResponse"][];
+        };
+        LectureResponse: {
+            code?: string;
+            name?: string;
+            available?: boolean;
+            message?: string;
+        };
+        ModeleResponse: {
+            id?: string;
+            name?: string;
+            catalogs?: string[];
+        };
         ChildTodayMission: {
             /** Format: int64 */
             id?: number;
@@ -2916,6 +3465,16 @@ export interface components {
             playQuestionId?: number;
             playable?: boolean;
             tasks?: components["schemas"]["ChildTodayTask"][];
+            /**
+             * Format: int32
+             * @description XP en plus si la mission est, ou reste, sans faute.
+             */
+            sansFauteBonusXp?: number;
+            /**
+             * Format: int32
+             * @description XP en plus de la prochaine mission si celle-ci finit sans faute.
+             */
+            nextSansFauteBonusXp?: number;
         };
         ChildTodayResponse: {
             mission?: components["schemas"]["ChildTodayMission"];
@@ -2948,6 +3507,16 @@ export interface components {
             iconCode?: string;
             /** @description Teinte #rrggbb de l'icône, ou null. */
             accentColor?: string;
+            /**
+             * Format: int64
+             * @description Questions de la matière déjà en étoile jaune.
+             */
+            yellowQuestionCount?: number;
+            /**
+             * Format: int64
+             * @description Questions de la matière qui ne sont pas en étoile jaune.
+             */
+            notYellowQuestionCount?: number;
         };
         ChildLearningSubjectsResponse: {
             subjects?: components["schemas"]["ChildLearningSubjectItem"][];
@@ -3075,6 +3644,46 @@ export interface components {
             /** Format: uuid */
             challengeId?: string;
         };
+        ChildSejourResponse: {
+            holds?: boolean;
+            message?: string;
+            button?: string;
+        };
+        ChildRankingCardResponse: {
+            /** Format: int32 */
+            place?: number;
+            firstName?: string;
+            /** Format: int32 */
+            xp?: number;
+            mine?: boolean;
+            pinned?: boolean;
+            /** @description personnage, photo, animal ou aucun */
+            face?: string;
+            avatarCode?: string;
+            styleCode?: string;
+            options?: {
+                [key: string]: unknown;
+            };
+            pins?: components["schemas"]["ChildRankingPinResponse"][];
+            /** Format: int64 */
+            childId?: number;
+        };
+        ChildRankingPinResponse: {
+            zoneCode?: string;
+            variantCode?: string;
+        };
+        ChildRankingResponse: {
+            scopes?: components["schemas"]["ChildRankingScopeResponse"][];
+            scope?: string;
+            groupLabel?: string;
+            phrase?: string;
+            cards?: components["schemas"]["ChildRankingCardResponse"][];
+        };
+        ChildRankingScopeResponse: {
+            code?: string;
+            label?: string;
+            selected?: boolean;
+        };
         ChildProgressResponse: {
             /** Format: int32 */
             xpTotal?: number;
@@ -3082,6 +3691,8 @@ export interface components {
             currentStreak?: number;
             leagueLabel?: string;
             weekDays?: boolean[];
+            /** @description Étoiles jaunes du lundi au dimanche. Null pour un jour encore à venir. */
+            weekYellowCounts?: number[];
         };
         ChildProfileResponse: {
             /** Format: int64 */
@@ -4304,6 +4915,94 @@ export interface operations {
             };
         };
     };
+    saveParentChildRanking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveParentRankingRequest"];
+            };
+        };
+        responses: {
+            /** @description Cases enregistrées, fiche relue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParentChildResponse"];
+                };
+            };
+            /** @description Enfant introuvable pour ce parent */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    saveParentPlafond: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlafondRequest"];
+            };
+        };
+        responses: {
+            /** @description Plafond enregistré, déjà comparé à aujourd'hui */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlafondResponse"];
+                };
+            };
+            /** @description Nombre hors de 1 à 960, ou parent qui n'est pas le référent */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Le jeton n'est pas dans l'espace parent */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Cet enfant est introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
     updateHumeurChoice: {
         parameters: {
             query?: never;
@@ -4391,6 +5090,129 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    readAppHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Heure de début, heure de fin, phrase de fermeture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppHoursResponse"];
+                };
+            };
+            /** @description Le compte n'est pas admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    updateAppHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppHoursRequest"];
+            };
+        };
+        responses: {
+            /** @description Horaires enregistrés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AppHoursResponse"];
+                };
+            };
+            /** @description Heure illisible, ou début qui n'est pas avant la fin */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Le compte n'est pas admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    changeAiRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRouteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RouteResponse"];
+                };
+            };
+        };
+    };
+    setAiRouteActive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActiveRouteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RouteResponse"];
                 };
             };
         };
@@ -6147,6 +6969,116 @@ export interface operations {
             };
         };
     };
+    listAiRoutes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoutesResponse"];
+                };
+            };
+        };
+    };
+    createAiRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRouteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RouteResponse"];
+                };
+            };
+        };
+    };
+    listAiConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnexionListResponse"];
+                };
+            };
+        };
+    };
+    createAiConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConnexionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnexionResponse"];
+                };
+            };
+        };
+    };
+    testAiConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EssaiResponse"];
+                };
+            };
+        };
+    };
     openChildPlayQuestion: {
         parameters: {
             query?: never;
@@ -6308,6 +7240,48 @@ export interface operations {
             };
             /** @description Partie Simon expirée, clé de soumission utilisée ailleurs, ou page sans essai restant */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    signalChildSejour: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildSejourSignalRequest"];
+            };
+        };
+        responses: {
+            /** @description Signal accepté, ou sans effet s'il ne confirme rien */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Appareil absent, écran inconnu, ou signal refusé */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Badge absent, adulte, expiré, ou fiche arrêtée */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6653,6 +7627,58 @@ export interface operations {
             };
         };
     };
+    listTeacherSejours: {
+        parameters: {
+            query?: {
+                year?: number;
+                month?: number;
+            };
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Même mois que la lecture parent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JourneeMonthResponse"];
+                };
+            };
+            /** @description Mois futur ou mois inconnu */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Le jeton n'est pas dans l'espace professeur */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Cet élève n'est pas dans tes classes */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
     getTeacherQuestionGamification: {
         parameters: {
             query?: never;
@@ -6836,7 +7862,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Enfants du parent, avec ou sans humeur */
+            /** @description Enfants du parent, avec leur historique d'humeurs */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6905,6 +7931,98 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FicheHolderResponse"][];
+                };
+            };
+        };
+    };
+    listParentSejours: {
+        parameters: {
+            query?: {
+                year?: number;
+                month?: number;
+            };
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mois demandé, journées, et plafond comparé à aujourd'hui */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParentJourneeMonthResponse"];
+                };
+            };
+            /** @description Mois futur ou mois inconnu */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Le jeton n'est pas dans l'espace parent */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Cet enfant est introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    readParentProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo, jours, mission du jour, réussite, et les quatre blocs déjà connus */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParentProgressResponse"];
+                };
+            };
+            /** @description Le jeton n'est pas dans l'espace parent */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Cet enfant est introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
                 };
             };
         };
@@ -7096,6 +8214,69 @@ export interface operations {
             };
         };
     };
+    readAiUsage: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsageResponse"];
+                };
+            };
+        };
+    };
+    listAiRouteChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChangesResponse"];
+                };
+            };
+        };
+    };
+    readAiCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CatalogueResponse"];
+                };
+            };
+        };
+    };
     readChildToday: {
         parameters: {
             query?: never;
@@ -7278,6 +8459,124 @@ export interface operations {
                 };
             };
             /** @description Matière ou question absente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    readChildSejour: {
+        parameters: {
+            query?: {
+                deviceId?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Popup due, ou seulement qui tient le séjour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChildSejourResponse"];
+                };
+            };
+            /** @description Appareil absent */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Badge absent, adulte, expiré, ou fiche arrêtée */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    readChildRanking: {
+        parameters: {
+            query?: {
+                scope?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cartes, pastilles et phrase éventuelle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChildRankingResponse"];
+                };
+            };
+            /** @description Groupe inconnu */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Badge absent, adulte, expiré, ou fiche arrêtée */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    readChildRankingPhoto: {
+        parameters: {
+            query: {
+                scope?: string;
+                childId: number;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Octets de la photo d'un membre du groupe */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            /** @description Pas de photo, ou enfant hors du groupe */
             404: {
                 headers: {
                     [name: string]: unknown;

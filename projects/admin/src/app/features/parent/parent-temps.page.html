@@ -1,0 +1,81 @@
+<div class="page">
+  <app-space-header />
+
+  <main class="content content-wide">
+    <div class="band">
+      <section class="card who">
+        <h1>Temps</h1>
+
+        @if (loading()) {
+          <p class="status">Chargement…</p>
+        }
+        @if (error(); as message) {
+          <p class="error" role="alert" data-testid="parent-temps-error">{{ message }}</p>
+        }
+
+        @if (children().length > 0) {
+          <div class="picks">
+            @for (child of children(); track child.id) {
+              <button
+                type="button"
+                [attr.data-testid]="'parent-temps-pick-' + child.id"
+                [attr.aria-current]="child.id === selectedId() ? 'true' : null"
+                (click)="select(child.id)"
+              >
+                {{ child.firstName }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (selected(); as child) {
+          <p class="child" data-testid="parent-temps-child">{{ child.firstName }} {{ child.lastName }}</p>
+        }
+      </section>
+
+      @if (month()?.plafond; as plafond) {
+        <section class="card limit" data-testid="parent-temps-plafond">
+          @if (plafond.editable === true) {
+            <label class="figure-row">
+              Plafond
+              <input
+                class="figure"
+                data-testid="parent-temps-limit"
+                type="number"
+                step="any"
+                [value]="draft()"
+                (input)="onDraft($event)"
+              />
+            </label>
+            <div class="actions">
+              <button type="button" class="save" data-testid="parent-temps-save" (click)="save()">Enregistrer</button>
+              <button type="button" data-testid="parent-temps-clear" (click)="clear()">Retirer</button>
+            </div>
+          } @else {
+            <p class="figure-row">
+              Plafond
+              @if (plafond.limitMinutes !== undefined && plafond.limitMinutes !== null) {
+                <span class="figure" data-testid="parent-temps-limit">{{ plafond.limitMinutes }}</span>
+              }
+            </p>
+          }
+          @if (plafond.message) {
+            <p class="alert" data-testid="parent-temps-alert">{{ plafond.message }}</p>
+          }
+        </section>
+      }
+    </div>
+
+    @if (month(); as shown) {
+      <app-journee-month
+        layout="desk"
+        [month]="shown"
+        [todayPhrase]="shown.plafond?.message ?? ''"
+        testId="parent-temps"
+        (previous)="previous()"
+        (next)="next()"
+      />
+      <app-parent-temps-evolution [month]="shown" />
+    }
+  </main>
+</div>

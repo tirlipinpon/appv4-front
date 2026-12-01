@@ -48,11 +48,50 @@
     testIdPrefix="top-"
   />
 
+  @if (trail().length > 0) {
+    <nav class="trail" data-testid="trail" aria-label="Fil d'Ariane">
+      @for (crumb of trail(); track crumb.label; let last = $last) {
+        @if (crumb.path; as path) {
+          <a [routerLink]="path" [attr.data-testid]="'trail-' + crumb.label">{{ crumb.label }}</a>
+        } @else {
+          <span [attr.data-testid]="'trail-' + crumb.label">{{ crumb.label }}</span>
+        }
+        @if (!last) {
+          <span class="sep" aria-hidden="true">›</span>
+        }
+      }
+    </nav>
+  }
+
   <main class="learn-shell-main">
     <router-outlet />
   </main>
 
   <app-bottom-nav [items]="navItems" [activeId]="activeId()" />
+
+  @if (stayPopup(); as ask) {
+    <div
+      class="stay-popup"
+      data-testid="stay-popup"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="stay-popup-message"
+    >
+      <div class="stay-popup-card">
+        <p id="stay-popup-message" class="stay-popup-message" data-testid="stay-popup-message">
+          {{ ask.message }}
+        </p>
+        <button
+          type="button"
+          class="stay-popup-button"
+          data-testid="stay-popup-button"
+          (click)="continueStay()"
+        >
+          {{ ask.button }}
+        </button>
+      </div>
+    </div>
+  }
 
   <button
     type="button"

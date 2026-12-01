@@ -1,0 +1,33 @@
+:host {
+  display: block;
+}
+
+.subnav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.subnav a {
+  color: var(--app-text);
+  text-decoration: none;
+  font-size: 0.95rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+}
+
+.subnav a:hover,
+.subnav a:focus-visible {
+  background: var(--app-surface-muted);
+}
+
+.subnav a:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+.subnav a.is-current {
+  font-weight: 700;
+  color: var(--app-on-primary);
+  background: var(--app-primary);
+}

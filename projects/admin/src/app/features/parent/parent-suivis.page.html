@@ -1,0 +1,227 @@
+<div class="page">
+  <app-space-header />
+
+  <main class="content content-wide suivi">
+    <section class="band">
+      <h1>Suivi</h1>
+
+      @if (loading()) {
+        <p class="status">Chargement…</p>
+      }
+      @if (error(); as message) {
+        <p class="error" role="alert" data-testid="parent-suivis-error">{{ message }}</p>
+      }
+
+      @if (children().length > 0) {
+        <div class="picks">
+          @for (child of children(); track child.id) {
+            <button
+              type="button"
+              [attr.data-testid]="'parent-suivis-pick-' + child.id"
+              [attr.aria-current]="child.id === selectedId() ? 'true' : null"
+              (click)="pick(child)"
+            >
+              {{ child.firstName }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (selected(); as child) {
+        <p class="child" data-testid="parent-suivis-child">{{ child.firstName }} {{ child.lastName }}</p>
+      }
+    </section>
+
+    @if (progress(); as shown) {
+      @if (missionWeeks().length > 0) {
+        <section class="panel mission" data-testid="parent-suivis-mission">
+          <header class="panel-head split">
+            <button
+              type="button"
+              data-testid="parent-suivis-mission-previous"
+              (click)="shiftMission(-1)"
+              [disabled]="missionWeekIndex() === 0"
+            >
+              Semaine précédente
+            </button>
+            <h2 data-testid="parent-suivis-mission-week">{{ missionWeek().label }}</h2>
+            <button
+              type="button"
+              data-testid="parent-suivis-mission-next"
+              (click)="shiftMission(1)"
+              [disabled]="missionWeekIndex() === missionWeeks().length - 1"
+            >
+              Semaine suivante
+            </button>
+          </header>
+          <div class="panel-body">
+            <div class="mission-track">
+              @for (day of missionWeek().days; track day.date) {
+                <button
+                  type="button"
+                  [attr.data-testid]="'parent-suivis-mission-day-' + day.date"
+                  [attr.data-selected]="day.date === missionDay()?.date ? 'true' : 'false'"
+                  [attr.aria-pressed]="day.date === missionDay()?.date ? 'true' : 'false'"
+                  (click)="pickMission(day)"
+                >
+                  <small>{{ missionDate(day.date) }}</small>
+                  {{ missionCount(day) }}
+                </button>
+              }
+            </div>
+            @if (missionDay(); as day) {
+              <div class="mission-hero" data-testid="parent-suivis-mission-hero">
+                <p>{{ missionDate(day.date) }}</p>
+                <strong>{{ missionCount(day) }}</strong>
+                @if (missionNamed(day)) {
+                  <p>{{ day.statusLabel }} · {{ day.objective }}</p>
+                } @else {
+                  <p>Pas de mission</p>
+                }
+              </div>
+              @for (fail of day.failedEssais ?? []; track fail.at) {
+                <p class="mission-fail" [attr.data-testid]="'parent-suivis-mission-fail-' + fail.at">
+                  <time>{{ missionTime(fail.at) }}</time> {{ fail.subjectLabel }} · {{ fail.prompt }}
+                </p>
+              }
+            }
+          </div>
+        </section>
+      }
+
+      <p class="photo" data-testid="parent-suivis-photo">
+        <strong>{{ shown.xpTotal }} XP</strong>
+        @if (shown.leagueLabel) {
+          <span>{{ shown.leagueLabel }}</span>
+        }
+        <span>série {{ shown.currentStreak }}</span>
+      </p>
+
+      <div class="charts" [attr.data-split]="shown.recentSuccess ? 'yes' : 'no'">
+        <section class="panel">
+          <header class="panel-head">
+            <h2>Évolution</h2>
+          </header>
+          <div class="panel-body">
+            @if (chart(); as drawn) {
+              <figure data-testid="parent-suivis-chart">
+                <app-parent-suivis-chart [model]="drawn" />
+              </figure>
+            } @else {
+              <p class="empty" data-testid="parent-suivis-empty">Pas encore de jour.</p>
+            }
+          </div>
+        </section>
+
+        @if (shown.recentSuccess; as success) {
+          <section class="panel" data-testid="parent-suivis-success">
+            <header class="panel-head">
+              <h2>Réussite</h2>
+            </header>
+            <div class="panel-body gauge-body">
+              @if (successChart(); as gauge) {
+                <app-parent-suivis-chart [model]="gauge" />
+              }
+              <p>
+                Réussite {{ decimal(success.successRate) }} · {{ success.attemptCount }} essais · {{ success.windowLabel }}
+              </p>
+            </div>
+          </section>
+        }
+      </div>
+
+      @if (weeks().length > 0) {
+        <section class="panel">
+          <header class="panel-head split">
+            <button
+              type="button"
+              data-testid="parent-suivis-previous"
+              (click)="step(-1)"
+              [disabled]="weekIndex() === 0"
+            >
+              Semaine précédente
+            </button>
+            <h2 data-testid="parent-suivis-week">{{ week().label }}</h2>
+            <button
+              type="button"
+              data-testid="parent-suivis-next"
+              (click)="step(1)"
+              [disabled]="weekIndex() === weeks().length - 1"
+            >
+              Semaine suivante
+            </button>
+          </header>
+          <div class="panel-body">
+            <div class="calendar">
+              @for (item of weeks(); track item.key; let i = $index) {
+                <button
+                  type="button"
+                  [attr.data-testid]="'parent-suivis-week-' + item.key"
+                  [attr.aria-current]="i === weekIndex() ? 'true' : null"
+                  (click)="weekIndex.set(i)"
+                >
+                  {{ item.label }}
+                </button>
+              }
+            </div>
+            @if (weekChart(); as combo) {
+              <app-parent-suivis-chart [model]="combo" />
+            }
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Jour</th>
+                    <th>XP du jour</th>
+                    <th>XP total</th>
+                    <th>Réussis</th>
+                    <th>Ratés</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (day of week().days; track day.date) {
+                    <tr [attr.data-testid]="'parent-suivis-day-' + day.date">
+                      <td>{{ missionDate(day.date) }}</td>
+                      <td [attr.data-gain]="(day.xpGained ?? 0) > 0 ? 'plus' : 'zero'">{{ gained(day.xpGained) }}</td>
+                      <td>{{ day.xpTotal }}</td>
+                      <td>{{ count(day.passed) }}</td>
+                      <td [attr.data-fail]="failed(day) ? 'yes' : 'no'">{{ count(day.failed) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      }
+
+      @if (hasNotes(shown)) {
+        <section class="panel">
+          <div class="panel-body">
+            <ul class="notes">
+              @if (shown.trend; as trend) {
+                <li data-testid="parent-suivis-trend">
+                  Tendance {{ trend.direction }} {{ decimal(trend.deltaSuccessPoints) }} · {{ trend.windowLabel }}
+                </li>
+              }
+              @if (shown.bestTimeSlotLabel) {
+                <li data-testid="parent-suivis-slot">Créneau {{ shown.bestTimeSlotLabel }}</li>
+              }
+              @if (hasNumber(shown.averageSessionMinutes)) {
+                <li data-testid="parent-suivis-minutes">{{ shown.averageSessionMinutes }} min par séjour</li>
+              }
+              @for (forme of shown.repeatedErrorPatterns ?? []; track forme.formCode) {
+                <li [attr.data-testid]="'parent-suivis-forme-' + forme.formCode">
+                  {{ forme.label }} raté {{ forme.count }} fois
+                </li>
+              }
+            </ul>
+            @if (formeChart(); as forme) {
+              <app-parent-suivis-chart [model]="forme" />
+            }
+          </div>
+        </section>
+      }
+    }
+  </main>
+</div>
