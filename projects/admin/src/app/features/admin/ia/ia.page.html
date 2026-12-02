@@ -26,21 +26,17 @@
           <input data-testid="ia-besoin-code" [value]="besoinCode()" (input)="besoinCode.set(inputValue($event))" />
         </label>
         <label>
-          Fournisseur
+          Connexion
           <select
-            data-testid="ia-besoin-provider"
-            [value]="besoinProvider()"
-            (change)="besoinProvider.set(selectValue($event))"
+            data-testid="ia-besoin-connection"
+            [value]="besoinConnection()"
+            (change)="besoinConnection.set(selectValue($event))"
           >
             <option value="">Choisir</option>
-            @for (adapter of adapters(); track adapter) {
-              <option [value]="adapter">{{ adapter }}</option>
+            @for (connection of usable(); track connection.id) {
+              <option [value]="connectionChoice(connection)">{{ connection.model }} · {{ connection.provider }}</option>
             }
           </select>
-        </label>
-        <label>
-          Modèle
-          <input data-testid="ia-besoin-model" [value]="besoinModel()" (input)="besoinModel.set(inputValue($event))" />
         </label>
         <button mat-flat-button color="primary" type="submit" data-testid="ia-besoin-create">Ajouter</button>
       </form>
@@ -61,36 +57,33 @@
                 </p>
               </div>
               <p class="provider">{{ route.code }}</p>
+              <p class="provider">{{ route.provider }} · {{ route.model }}</p>
+              @if (route.warning) {
+                <p class="error" data-testid="ia-route-warning">{{ route.warning }}</p>
+              }
               <form class="pair" (submit)="changeRoute(route, $event)">
                 <label>
-                  Fournisseur
-                  <select name="provider" [value]="route.provider">
-                    @for (adapter of adapters(); track adapter) {
-                      <option [value]="adapter">{{ adapter }}</option>
+                  Connexion
+                  <select
+                    name="connection"
+                    data-testid="ia-route-connection"
+                    [value]="shownConnection(route)"
+                    (change)="pickRouteConnection(route, $event)"
+                  >
+                    <option value="">Choisir</option>
+                    @for (connection of proposals(route); track connection.id) {
+                      <option [value]="connectionChoice(connection)">{{ connection.model }} · {{ connection.provider }}</option>
                     }
                   </select>
                 </label>
-                <label class="suggest">
-                  Modèle
-                  <input
-                    name="model"
-                    data-testid="ia-route-model"
-                    autocomplete="off"
-                    [value]="shownRouteModel(route)"
-                    (focus)="focusRouteModel(route)"
-                    (input)="typeRouteModel(route, $event)"
-                  />
-                  @if (routeSuggestions(route).length > 0) {
-                    <ul class="suggestions" data-testid="ia-route-models">
-                      @for (item of routeSuggestions(route); track item.id) {
-                        <li>
-                          <button type="button" (click)="pickRouteModel(route, item)">{{ item.name }}</button>
-                        </li>
-                      }
-                    </ul>
-                  }
-                </label>
-                <button mat-stroked-button type="submit" data-testid="ia-route-change">Changer</button>
+                <button
+                  mat-stroked-button
+                  type="submit"
+                  data-testid="ia-route-change"
+                  [disabled]="shownConnection(route) === ''"
+                >
+                  Changer
+                </button>
               </form>
               <button mat-stroked-button type="button" data-testid="ia-route-active" (click)="toggle(route)">
                 {{ route.active === true ? 'Désactiver' : 'Réactiver' }}
@@ -235,8 +228,28 @@
                 <p class="name">{{ connection.model }}</p>
                 <p class="provider">{{ connection.provider }}</p>
               </div>
+              @if (connection.defaultMarked === true) {
+                <p class="pill" data-testid="ia-default">par défaut</p>
+              }
               <button mat-stroked-button type="button" data-testid="ia-test" (click)="test(connection)">
                 Essayer
+              </button>
+              @if (connection.testSucceeded === true && connection.defaultMarked !== true) {
+                <button mat-stroked-button type="button" data-testid="ia-default-mark" (click)="markDefault(connection)">
+                  Par défaut
+                </button>
+              }
+              <form class="key-edit" (submit)="replaceKey(connection, $event)">
+                <input
+                  name="apiKey"
+                  data-testid="ia-key-edit"
+                  type="password"
+                  autocomplete="new-password"
+                />
+                <button mat-stroked-button type="submit" data-testid="ia-key-save">Modifier</button>
+              </form>
+              <button mat-stroked-button type="button" data-testid="ia-delete" (click)="remove(connection)">
+                Supprimer
               </button>
               @if (trial(connection.id); as result) {
                 <p

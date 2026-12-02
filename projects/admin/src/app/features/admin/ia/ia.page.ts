@@ -41,19 +41,15 @@ export class IaPage implements OnInit {
   readonly model = signal('');
   readonly apiKey = signal('');
   readonly routes = signal<RouteResponse[]>([]);
-  readonly adapters = signal<string[]>([]);
   readonly besoinCode = signal('');
   readonly besoinLabel = signal('');
-  readonly besoinProvider = signal('');
-  readonly besoinModel = signal('');
+  readonly besoinConnection = signal('');
   readonly usageFrom = signal('');
   readonly usageTo = signal('');
   readonly usageLines = signal<UsageLineResponse[]>([]);
   readonly changes = signal<ChangeResponse[]>([]);
-  readonly routeModelOpen = signal<string | null>(null);
-  readonly routeModelQuery = signal<Record<string, string>>({});
-  readonly routeModelDraft = signal<Record<string, string>>({});
   readonly consigneDraft = signal<Record<string, string>>({});
+  readonly routeConnectionDraft = signal<Record<string, string>>({});
   readonly error = signal<string | null>(null);
   readonly trials = signal<Record<number, EssaiResponse>>({});
   readonly loading = signal(true);
@@ -65,6 +61,8 @@ export class IaPage implements OnInit {
     }
     return this.providers().filter((item) => this.providerMatchesQuery(item, query)).slice(0, 8);
   });
+
+  readonly usable = computed(() => this.connections().filter((item) => item.testSucceeded === true));
 
   readonly modelSuggestions = computed(() => {
     const selected = this.providers().find((item) => item.code === this.provider());
@@ -133,18 +131,19 @@ export class IaPage implements OnInit {
 
   createBesoin(): void {
     this.error.set(null);
+    const chosen = this.connectionById(this.besoinConnection());
     this.routesApi
       .create({
         code: this.besoinCode(),
         label: this.besoinLabel(),
-        provider: this.besoinProvider(),
-        model: this.besoinModel(),
+        provider: chosen?.provider ?? '',
+        model: chosen?.model ?? '',
       })
       .subscribe({
         next: () => {
           this.besoinCode.set('');
           this.besoinLabel.set('');
-          this.besoinModel.set('');
+          this.besoinConnection.set('');
           this.loadRoutes();
           this.loadChanges();
         },
@@ -164,11 +163,9 @@ export class IaPage implements OnInit {
     if (!(form instanceof HTMLFormElement)) {
       return;
     }
-    const data = new FormData(form);
-    const provider = String(data.get('provider') ?? '');
-    const model = String(data.get('model') ?? '');
+    const chosen = this.connectionById(this.shownConnection(route));
     this.error.set(null);
-    this.routesApi.change(route.code, provider, model).subscribe({
+    this.routesApi.change(route.code, chosen?.provider ?? '', chosen?.model ?? '').subscribe({
       next: () => {
         this.loadRoutes();
         this.loadChanges();
@@ -223,39 +220,37 @@ export class IaPage implements OnInit {
     });
   }
 
-  focusRouteModel(route: RouteResponse): void {
-    this.routeModelOpen.set(route.code ?? null);
+  connectionChoice(connection: ConnexionResponse): string {
+    return connection.id == null ? '' : String(connection.id);
   }
 
-  typeRouteModel(route: RouteResponse, event: Event): void {
+  proposals(route: RouteResponse): ConnexionResponse[] {
+    return this.usable().filter((item) => !this.samePair(item, route));
+  }
+
+  shownConnection(route: RouteResponse): string {
     const code = route.code ?? '';
-    this.routeModelOpen.set(code);
-    const value = this.inputValue(event);
-    this.routeModelDraft.update((current) => ({ ...current, [code]: value }));
-    this.routeModelQuery.update((current) => ({ ...current, [code]: value }));
-  }
-
-  pickRouteModel(route: RouteResponse, item: ModeleResponse): void {
-    const code = route.code ?? '';
-    const id = this.callableModelId(route.provider ?? '', item);
-    this.routeModelDraft.update((current) => ({ ...current, [code]: id }));
-    this.routeModelQuery.update((current) => ({ ...current, [code]: '' }));
-    this.routeModelOpen.set(null);
-  }
-
-  shownRouteModel(route: RouteResponse): string {
-    const code = route.code ?? '';
-    return this.routeModelDraft()[code] ?? route.model ?? '';
-  }
-
-  routeSuggestions(route: RouteResponse): ModeleResponse[] {
-    if (this.routeModelOpen() !== route.code) {
-      return [];
+    const draft = this.routeConnectionDraft()[code];
+    if (draft == null || draft === this.matchedConnection(route)) {
+      return '';
     }
-    const models = this.modelsOf(route.provider ?? '');
-    const query = (this.routeModelQuery()[route.code ?? ''] ?? '').trim().toLowerCase();
-    const matched = query.length === 0 ? models : models.filter((item) => this.modelMatches(item, query));
-    return (matched.length > 0 ? matched : models).slice(0, 12);
+    return draft;
+  }
+
+  pickRouteConnection(route: RouteResponse, event: Event): void {
+    const code = route.code ?? '';
+    this.routeConnectionDraft.update((current) => ({ ...current, [code]: this.selectValue(event) }));
+  }
+
+  private matchedConnection(route: RouteResponse): string {
+    const match = this.usable().find(
+      (item) => item.provider === route.provider && item.model === route.model,
+    );
+    return match == null ? '' : this.connectionChoice(match);
+  }
+
+  private samePair(connection: ConnexionResponse, route: RouteResponse): boolean {
+    return connection.provider === route.provider && connection.model === route.model;
   }
 
   readUsage(event: Event): void {
@@ -296,9 +291,67 @@ export class IaPage implements OnInit {
     this.api.test(id).subscribe({
       next: (result) => {
         this.trials.update((current) => ({ ...current, [id]: result }));
+        this.reload();
+        this.loadRoutes();
       },
       error: (err: HttpErrorResponse) => {
         this.error.set(httpErrorMessage(err, "L'essai n'a pas pu partir."));
+      },
+    });
+  }
+
+  replaceKey(connection: ConnexionResponse, event: Event): void {
+    event.preventDefault();
+    if (connection.id == null) {
+      return;
+    }
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) {
+      return;
+    }
+    const apiKey = String(new FormData(form).get('apiKey') ?? '');
+    const id = connection.id;
+    this.error.set(null);
+    this.api.replaceKey(id, apiKey).subscribe({
+      next: () => {
+        form.reset();
+        this.clearTrial(id);
+        this.reload();
+        this.loadRoutes();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.error.set(httpErrorMessage(err, "La clé n'a pas pu être remplacée."));
+      },
+    });
+  }
+
+  remove(connection: ConnexionResponse): void {
+    if (connection.id == null) {
+      return;
+    }
+    const id = connection.id;
+    this.error.set(null);
+    this.api.remove(id).subscribe({
+      next: () => {
+        this.clearTrial(id);
+        this.reload();
+        this.loadRoutes();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.error.set(httpErrorMessage(err, "La connexion n'a pas pu être supprimée."));
+      },
+    });
+  }
+
+  markDefault(connection: ConnexionResponse): void {
+    if (connection.id == null) {
+      return;
+    }
+    this.error.set(null);
+    this.api.markDefault(connection.id).subscribe({
+      next: () => this.reload(),
+      error: (err: HttpErrorResponse) => {
+        this.error.set(httpErrorMessage(err, "La marque n'a pas pu être déplacée."));
       },
     });
   }
@@ -310,15 +363,16 @@ export class IaPage implements OnInit {
     return this.trials()[id] ?? null;
   }
 
-  private modelsOf(provider: string): ModeleResponse[] {
-    const selected = this.providers().find((item) => this.sameText(item.code, provider));
-    return selected?.models ?? [];
+  private connectionById(id: string): ConnexionResponse | undefined {
+    return this.usable().find((item) => String(item.id) === id);
   }
 
-  private callableModelId(provider: string, item: ModeleResponse): string {
-    const id = item.id ?? '';
-    const prefix = provider.trim().toLowerCase() + '/';
-    return id.toLowerCase().startsWith(prefix) ? id.slice(prefix.length) : id;
+  private clearTrial(id: number): void {
+    this.trials.update((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
   }
 
   private typeProvider(value: string): void {
@@ -387,8 +441,8 @@ export class IaPage implements OnInit {
     this.routesApi.list().subscribe({
       next: (body) => {
         this.routes.set(body.routes ?? []);
-        this.adapters.set(body.providers ?? []);
         this.consigneDraft.set({});
+        this.routeConnectionDraft.set({});
       },
       error: (err: HttpErrorResponse) => {
         this.error.set(httpErrorMessage(err, 'Besoins indisponibles.'));
