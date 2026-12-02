@@ -8,6 +8,7 @@ import type { ParentSubjectsResponse } from '../../core/api/api-models';
 import { ParentSubjectsPage } from './parent-subjects.page';
 
 const url = 'http://localhost:8080/api/int/parent/subjects';
+const childrenUrl = 'http://localhost:8080/api/int/parent/children';
 const spacesUrl = 'http://localhost:8080/api/int/auth/spaces';
 const accountUrl = 'http://localhost:8080/api/int/auth/me';
 
@@ -75,13 +76,36 @@ describe('ParentSubjectsPage', () => {
     http.verify();
   });
 
-  function boot(body: ParentSubjectsResponse): void {
+  function boot(body: ParentSubjectsResponse, projet: object = { visible: false }): void {
     fixture.detectChanges();
     http.expectOne(url).flush(body);
     http.expectOne(spacesUrl).flush({ roles: ['parent'], teacherRequest: 'none' });
     http.expectOne(accountUrl).flush({ displayName: 'Tony' });
+    http.expectOne(childrenUrl).flush({
+      children: (body.children ?? []).map((child) => ({ id: child.childId, referent: true })),
+    });
+    fixture.detectChanges();
+    for (const child of body.children ?? []) {
+      if (child.childId == null) {
+        continue;
+      }
+      http.match(`${childrenUrl}/${child.childId}/projet`).forEach((request) => request.flush(projet));
+    }
     fixture.detectChanges();
   }
+
+  it('place le projet de Léa sur sa fiche matières', () => {
+    boot(loaded, {
+      visible: true,
+      offer: true,
+      open: { question: 'Quel projet aimerais-tu réaliser ?' },
+    });
+
+    const block = fixture.nativeElement.querySelector('[data-testid="parent-projet"]');
+    expect(block).not.toBeNull();
+    expect(block.textContent).toContain('Quel projet aimerais-tu réaliser ?');
+    expect(fixture.nativeElement.querySelector('[data-testid="parent-projet-stop"]')).not.toBeNull();
+  });
 
   it('montre Léa avec la matière de sa classe déjà choisie', () => {
     boot(loaded);

@@ -151,9 +151,6 @@
             <button mat-stroked-button type="button" data-testid="child-copy" [disabled]="preparing()" (click)="openFrom(child)">
               Ajouter à partir de celui-ci
             </button>
-            @if (child.id !== null && child.id !== undefined) {
-              <app-parent-projet [childId]="child.id" [referent]="child.referent === true" />
-            }
           </li>
         }
       </ul>

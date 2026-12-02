@@ -17,6 +17,7 @@ import { avatarEmoji } from '../../shared/avatars/account-avatars';
 import { PhotoObjectUrlBag } from '../../shared/photos/photo-object-url-bag';
 import { SubjectIconViewComponent } from '../../shared/subject-icons/subject-icon-view.component';
 import { sexLabel } from './child-sex';
+import { ParentProjetComponent } from './components/parent-projet.component';
 import { ChildSubjectsService } from './data-access/child-subjects.service';
 import { ParentChildrenService } from './data-access/parent-children.service';
 
@@ -30,10 +31,18 @@ const SUBJECT_SUGGEST_LIMIT = 8;
  * Celles de son école et de son année sont déjà dans la liste.
  * Le sexe, l'âge et l'avatar viennent de la même réponse. La photo se charge ensuite.
  * Le nom de la matière propose le catalogue après deux lettres.
+ * Le projet de l'enfant est sur cette page : le rôle référent vient de la liste des enfants.
  */
 @Component({
   selector: 'app-parent-subjects-page',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, SpaceHeader, SubjectIconViewComponent],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    SpaceHeader,
+    SubjectIconViewComponent,
+    ParentProjetComponent,
+  ],
   templateUrl: './parent-subjects.page.html',
   styleUrl: './child-subjects.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +62,7 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
   }
   readonly sexLabel = sexLabel;
   readonly children = signal<ChildSubjectsResponse[]>([]);
+  readonly referents = signal<Readonly<Record<number, boolean>>>({});
   readonly searchQueries = signal<Readonly<Record<number, string>>>({});
   readonly searchGrades = signal<Readonly<Record<number, string>>>({});
   readonly nameSuggestions = signal<Readonly<Record<number, ChildSubjectOffer[]>>>({});
@@ -83,6 +93,23 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
           this.error.set(httpErrorMessage(err, 'Matières indisponibles.'));
         },
       });
+    this.childrenApi
+      .load()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (body) => {
+          const roles: Record<number, boolean> = {};
+          for (const child of body.children ?? []) {
+            if (child.id != null) {
+              roles[child.id] = child.referent === true;
+            }
+          }
+          this.referents.set(roles);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.error.set(httpErrorMessage(err, 'Liste indisponible.'));
+        },
+      });
   }
 
   ngOnDestroy(): void {
@@ -99,6 +126,10 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
       return null;
     }
     return this.photos()[childId] ?? null;
+  }
+
+  isReferent(childId: number): boolean {
+    return this.referents()[childId] === true;
   }
 
   showAge(child: ChildSubjectsResponse): boolean {

@@ -10,7 +10,7 @@
       <p class="parent-projet-error" data-testid="parent-projet-error">{{ message }}</p>
     }
 
-    @if (canDecide() && open() === null) {
+    @if (showAuth()) {
       <div class="parent-projet-actions" data-testid="parent-projet-auth">
         @if (!offer()) {
           <button
@@ -40,66 +40,143 @@
       <p class="parent-projet-offer" data-testid="parent-projet-offer">Offre ouverte pour l'enfant.</p>
     }
 
-    @if (open(); as fil) {
-      <div class="parent-projet-fil" data-testid="parent-projet-open">
-        @for (message of fil.messages ?? []; track $index) {
-          <p>{{ message }}</p>
-        }
-        @if (fil.understood) {
-          <p data-testid="parent-projet-understood">{{ fil.understood }}</p>
-        }
-        @if (fil.question) {
-          <p data-testid="parent-projet-question">{{ fil.question }}</p>
-        }
-        @if (fil.pack?.resume) {
-          <p data-testid="parent-projet-resume">{{ fil.pack.resume }}</p>
-        }
-        @for (image of fil.images ?? []; track $index) {
-          <img class="parent-projet-image" [src]="imageSrc(image)" alt="" />
-        }
-        @if (canDecide()) {
-          <button
-            mat-flat-button
-            color="warn"
-            type="button"
-            data-testid="parent-projet-stop"
-            [disabled]="busy()"
-            (click)="stop()"
-          >
-            Arrêter
-          </button>
-        }
-      </div>
-    }
+    @if (rows().length > 0) {
+      <ul class="parent-projet-list" data-testid="parent-projet-list">
+        @for (row of rows(); track row.key) {
+          <li>
+            <details class="parent-projet-item" [attr.data-testid]="row.testId">
+              <summary class="parent-projet-bar">
+                @if (createdLabel(row.createdAt); as when) {
+                  <time class="parent-projet-when" [attr.datetime]="row.createdAt" data-testid="parent-projet-created">
+                    {{ when }}
+                  </time>
+                }
+                @if (row.status) {
+                  <span class="parent-projet-state" data-testid="parent-projet-state">{{ row.status }}</span>
+                }
+                @if (row.idea) {
+                  <span class="parent-projet-idea" data-testid="parent-projet-idea">{{ row.idea }}</span>
+                }
+              </summary>
 
-    @if (closed().length > 0) {
-      <ul class="parent-projet-closed" data-testid="parent-projet-closed">
-        @for (item of closed(); track item.id) {
-          <li [attr.data-testid]="'parent-projet-closed-' + item.id">
-            <p class="parent-projet-state">{{ item.state }}</p>
-            @if (item.stopPhrase) {
-              <p data-testid="parent-projet-stop-phrase">{{ item.stopPhrase }}</p>
-            }
-            @if (item.pack?.resume) {
-              <p>{{ item.pack.resume }}</p>
-            }
-            @for (image of item.images ?? []; track $index) {
-              <img class="parent-projet-image" [src]="imageSrc(image)" alt="" />
-            }
-            @if (item.validated === true) {
-              <p data-testid="parent-projet-validated">Validé</p>
-            } @else if (canValidate(item)) {
-              <button
-                mat-flat-button
-                color="primary"
-                type="button"
-                data-testid="parent-projet-validate"
-                [disabled]="busy()"
-                (click)="validate(item)"
-              >
-                Valider
-              </button>
-            }
+              <div class="parent-projet-body">
+                @if (hasDetails(row)) {
+                  <dl>
+                    @if (row.step) {
+                      <div>
+                        <dt>Étape</dt>
+                        <dd>{{ row.step }}</dd>
+                      </div>
+                    }
+                    @if (row.understood) {
+                      <div>
+                        <dt>Retenu</dt>
+                        <dd data-testid="parent-projet-understood">{{ row.understood }}</dd>
+                      </div>
+                    }
+                    @if (row.question) {
+                      <div>
+                        <dt>Question</dt>
+                        <dd data-testid="parent-projet-question">{{ row.question }}</dd>
+                      </div>
+                    }
+                    @if (row.attendu) {
+                      <div>
+                        <dt>Réponse attendue</dt>
+                        <dd>{{ row.attendu }}</dd>
+                      </div>
+                    }
+                    @if (row.options.length > 0) {
+                      <div>
+                        <dt>Options</dt>
+                        <dd>{{ row.options.join(', ') }}</dd>
+                      </div>
+                    }
+                    @if (row.choices.length > 0) {
+                      <div>
+                        <dt>Choix</dt>
+                        <dd>{{ row.choices.join(', ') }}</dd>
+                      </div>
+                    }
+                    @if (row.resume) {
+                      <div>
+                        <dt>Résumé</dt>
+                        <dd data-testid="parent-projet-resume">{{ row.resume }}</dd>
+                      </div>
+                    }
+                    @if (row.proposition) {
+                      <div>
+                        <dt>Proposition d'image</dt>
+                        <dd>{{ row.proposition }}</dd>
+                      </div>
+                    }
+                    @if (row.imageRelevant !== null) {
+                      <div>
+                        <dt>Image utile</dt>
+                        <dd>{{ row.imageRelevant ? 'Oui' : 'Non' }}</dd>
+                      </div>
+                    }
+                    @if (row.notice) {
+                      <div>
+                        <dt>Note</dt>
+                        <dd>{{ row.notice }}</dd>
+                      </div>
+                    }
+                    @if (row.messages.length > 0) {
+                      <div>
+                        <dt>Messages</dt>
+                        <dd>
+                          @for (message of row.messages; track $index) {
+                            <p>{{ message }}</p>
+                          }
+                        </dd>
+                      </div>
+                    }
+                    @if (row.stopPhrase) {
+                      <div>
+                        <dt>Arrêt</dt>
+                        <dd data-testid="parent-projet-stop-phrase">{{ row.stopPhrase }}</dd>
+                      </div>
+                    }
+                    @if (row.validated) {
+                      <div>
+                        <dt>Validation</dt>
+                        <dd data-testid="parent-projet-validated">Validé</dd>
+                      </div>
+                    }
+                  </dl>
+                }
+
+                @for (image of row.images; track $index) {
+                  <img class="parent-projet-image" [src]="imageSrc(image)" [alt]="row.idea ?? ''" />
+                }
+
+                @if (row.canStop) {
+                  <button
+                    mat-flat-button
+                    color="warn"
+                    type="button"
+                    data-testid="parent-projet-stop"
+                    [disabled]="busy()"
+                    (click)="stop()"
+                  >
+                    Arrêter
+                  </button>
+                }
+                @if (row.canValidate) {
+                  <button
+                    mat-flat-button
+                    color="primary"
+                    type="button"
+                    data-testid="parent-projet-validate"
+                    [disabled]="busy()"
+                    (click)="validate(row)"
+                  >
+                    Valider
+                  </button>
+                }
+              </div>
+            </details>
           </li>
         }
       </ul>
