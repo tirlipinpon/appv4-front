@@ -232,6 +232,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/admin/ai/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remplacer la clé d'un branchement */
+        put: operations["replaceAiConnectionKey"];
+        post?: never;
+        /** Supprimer un branchement */
+        delete: operations["deleteAiConnection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/ai/connections/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marquer le branchement de repli */
+        put: operations["markAiConnectionDefault"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ext/avatar": {
         parameters: {
             query?: never;
@@ -2594,12 +2629,24 @@ export interface components {
             model?: string;
             active?: boolean;
             consigne?: string;
+            warning?: string;
         };
         ConsigneRequest: {
             consigne?: string;
         };
         ActiveRouteRequest: {
             active?: boolean;
+        };
+        ReplaceKeyRequest: {
+            apiKey?: string;
+        };
+        ConnexionResponse: {
+            /** Format: int64 */
+            id?: number;
+            provider?: string;
+            model?: string;
+            testSucceeded?: boolean;
+            defaultMarked?: boolean;
         };
         AvatarPinRequest: {
             zoneCode?: string;
@@ -2961,12 +3008,6 @@ export interface components {
             provider?: string;
             model?: string;
             apiKey?: string;
-        };
-        ConnexionResponse: {
-            /** Format: int64 */
-            id?: number;
-            provider?: string;
-            model?: string;
         };
         EssaiResponse: {
             success?: boolean;
@@ -5416,6 +5457,74 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RouteResponse"];
+                };
+            };
+        };
+    };
+    replaceAiConnectionKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnexionResponse"];
+                };
+            };
+        };
+    };
+    deleteAiConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markAiConnectionDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnexionResponse"];
                 };
             };
         };

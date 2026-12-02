@@ -36,4 +36,16 @@ export class AiConnectionsService {
   test(id: number): Observable<EssaiResponse> {
     return this.http.post<EssaiResponse>(`${environment.apiBaseUrl}/admin/ai/connections/${id}/test`, null);
   }
+
+  replaceKey(id: number, apiKey: string): Observable<ConnexionResponse> {
+    return this.http.put<ConnexionResponse>(`${environment.apiBaseUrl}/admin/ai/connections/${id}`, { apiKey });
+  }
+
+  remove(id: number): Observable<void> {
+    return this.http.delete<void>(`${environment.apiBaseUrl}/admin/ai/connections/${id}`);
+  }
+
+  markDefault(id: number): Observable<ConnexionResponse> {
+    return this.http.put<ConnexionResponse>(`${environment.apiBaseUrl}/admin/ai/connections/${id}/default`, null);
+  }
 }
