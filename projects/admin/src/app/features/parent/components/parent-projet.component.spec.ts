@@ -108,6 +108,54 @@ describe('ParentProjetComponent', () => {
     http.verify();
   });
 
+  it('liste chaque projet dans un toggle et retire le bouton une fois qu’un projet a existé', () => {
+    const { fixture, http } = setup(true);
+    http.expectOne('http://localhost:8080/api/int/parent/children/12/projet').flush({
+      visible: true,
+      offer: true,
+      open: {
+        id: 8,
+        step: 'idee',
+        stepLabel: 'Idée',
+        stateLabel: 'Ouvert',
+        question: 'Quelle idée ?',
+        attendu: 'libre',
+        attenduLabel: 'Texte libre',
+        createdAt: '2026-12-02T07:30:00Z',
+        idea: 'Un jardin',
+      },
+      closed: [
+        {
+          id: 4,
+          state: 'fini',
+          stateLabel: 'Fini',
+          createdAt: '2026-12-01T08:15:00Z',
+          idea: 'Un jeu',
+          validated: true,
+          pack: { resume: 'Un jeu de cartes', idea: 'Un jeu' },
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="parent-projet-withdraw"]')).toBeNull();
+    const bars = fixture.nativeElement.querySelectorAll('.parent-projet-bar');
+    expect(bars.length).toBe(2);
+    expect(bars[0].textContent).toContain('Ouvert');
+    expect(bars[0].textContent).toContain('Un jardin');
+    expect(bars[0].textContent).toContain('2026');
+    expect(bars[0].textContent).not.toContain('Quelle idée');
+    expect(bars[1].textContent).toContain('Fini');
+    expect(bars[1].textContent).toContain('Un jeu');
+    expect(fixture.nativeElement.querySelector('[data-testid="parent-projet-resume"]').textContent).toContain(
+      'Un jeu de cartes',
+    );
+    expect(fixture.nativeElement.querySelector('[data-testid="parent-projet-validated"]').textContent).toContain(
+      'Validé',
+    );
+    http.verify();
+  });
+
   it('en partage, lit sans boutons de décision', () => {
     const { fixture, http } = setup(false);
     http.expectOne('http://localhost:8080/api/int/parent/children/12/projet').flush({

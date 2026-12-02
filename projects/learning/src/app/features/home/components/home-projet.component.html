@@ -70,20 +70,6 @@
           </ul>
         }
 
-        <div class="home-projet-actions" data-testid="home-projet-actions">
-          @for (action of actions(fil); track action.text + action.label) {
-            <button
-              type="button"
-              class="home-projet-btn"
-              [attr.data-testid]="'home-projet-btn-' + action.text"
-              [disabled]="busy()"
-              (click)="sendButton(action.text)"
-            >
-              {{ action.label }}
-            </button>
-          }
-        </div>
-
         @if (showTextField(fil)) {
           <div class="home-projet-compose" data-testid="home-projet-compose">
             <textarea
@@ -117,6 +103,20 @@
             </div>
           </div>
         }
+
+        <div class="home-projet-actions" data-testid="home-projet-actions">
+          @for (action of actions(fil); track action.text + action.label) {
+            <button
+              type="button"
+              class="home-projet-btn"
+              [attr.data-testid]="'home-projet-btn-' + action.text"
+              [disabled]="busy()"
+              (click)="sendButton(action.text)"
+            >
+              {{ action.label }}
+            </button>
+          }
+        </div>
       </div>
     }
 

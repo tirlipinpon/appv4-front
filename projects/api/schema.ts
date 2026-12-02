@@ -2815,6 +2815,10 @@ export interface components {
             messages?: string[];
             stopPhrase?: string;
             validated?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            idea?: string;
+            stateLabel?: string;
         };
         Fil: {
             /** Format: int64 */
@@ -2829,6 +2833,12 @@ export interface components {
             notice?: string;
             images?: string[];
             messages?: string[];
+            /** Format: date-time */
+            createdAt?: string;
+            idea?: string;
+            stateLabel?: string;
+            stepLabel?: string;
+            attenduLabel?: string;
         };
         PackFil: {
             idea?: string;

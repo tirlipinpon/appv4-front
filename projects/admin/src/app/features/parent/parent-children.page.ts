@@ -55,7 +55,6 @@ import {
 import { linksForSex } from './child-links';
 import { PHOTO_NOT_IMAGE, acceptCroppedWebp, preparePhoto } from './child-photo';
 import { CHILD_SEXES, sexLabel } from './child-sex';
-import { ParentProjetComponent } from './components/parent-projet.component';
 import { ParentChildrenService } from './data-access/parent-children.service';
 
 /**
@@ -78,7 +77,6 @@ const INTEREST_LIMIT = "Dix centres d'intérêt maximum.";
     MatSelectModule,
     ImageCropperComponent,
     SpaceHeader,
-    ParentProjetComponent,
   ],
   templateUrl: './parent-children.page.html',
   styleUrl: './parent-children.page.scss',

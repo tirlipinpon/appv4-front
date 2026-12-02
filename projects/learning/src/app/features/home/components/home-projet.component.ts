@@ -80,6 +80,9 @@ export class HomeProjetComponent {
         { label: 'Passer', text: 'passer' },
       ];
     }
+    if (attendu === 'ok') {
+      return [{ label: 'OK', text: 'ok' }];
+    }
     const buttons: { label: string; text: string }[] = [];
     if (attendu === 'choix') {
       for (const option of open.options ?? []) {

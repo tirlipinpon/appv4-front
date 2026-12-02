@@ -28,14 +28,6 @@ function expectHolders(http: HttpTestingController, ids: number[]): void {
   }
 }
 
-function expectProjets(http: HttpTestingController, ids: number[]): void {
-  for (const id of ids) {
-    for (const request of http.match(`${childrenUrl}/${id}/projet`)) {
-      request.flush({ visible: false });
-    }
-  }
-}
-
 function child(partial: ParentChildResponse): ParentChildResponse {
   return { referent: true, pendingInvitationCount: 0, ...partial };
 }
@@ -90,11 +82,9 @@ describe('ParentChildrenPage liens', () => {
     http.expectOne(spacesUrl).flush({ roles: ['parent'], teacherRequest: 'none' });
     http.expectOne(accountUrl).flush({ displayName: 'Tony' });
     fixture.detectChanges();
-    expectProjets(http, [1, 2, 3]);
   });
 
   afterEach(() => {
-    expectProjets(http, [1, 2, 3, 9]);
     http.verify();
   });
 
