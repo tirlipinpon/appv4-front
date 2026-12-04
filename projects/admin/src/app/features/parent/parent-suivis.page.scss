@@ -343,10 +343,90 @@ tbody tr:hover {
   font-weight: 700;
 }
 
-.analyse-grid {
+.analyse-subjects {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.analyse-subject {
+  border: 1px solid var(--app-outline);
+  border-radius: 12px;
+  background: var(--app-surface);
+  overflow: hidden;
+}
+
+.analyse-subject-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--app-text);
+  padding: 0.85rem 1rem;
+  font: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.analyse-subject-toggle:hover {
+  background: var(--app-primary-soft);
+}
+
+.analyse-subject-toggle[aria-expanded='true'] {
+  border-bottom: 1px solid var(--app-outline);
+}
+
+.analyse-subject-name {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.analyse-subject-rate {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--suivi-violet);
+}
+
+.analyse-subject-body {
+  display: grid;
   gap: 1rem;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.analyse-forms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.analyse-forms > li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--app-outline);
+  background: var(--suivi-card);
+}
+
+.form-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.form-stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.85rem;
+  color: var(--app-text-muted);
 }
 
 .analyse-col h3 {
@@ -371,8 +451,7 @@ tbody tr:hover {
   border: 1px solid var(--app-outline);
   border-radius: 10px;
   padding: 0.75rem 0.85rem;
-  background: var(--app-surface);
-  box-shadow: 0 6px 16px rgb(6 10 18 / 18%);
+  background: var(--suivi-card);
 }
 
 .analyse-col.ok li {
@@ -389,24 +468,6 @@ tbody tr:hover {
   color: var(--app-text);
 }
 
-.analyse-col .tag {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  max-width: 100%;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--suivi-violet) 45%, var(--app-outline));
-  background: color-mix(in srgb, var(--suivi-violet) 16%, transparent);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--suivi-violet);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 @media (max-width: 720px) {
   .band,
   .band .picks {
@@ -418,8 +479,7 @@ tbody tr:hover {
     white-space: normal;
   }
 
-  .charts,
-  .analyse-grid {
+  .charts {
     grid-template-columns: 1fr;
   }
 

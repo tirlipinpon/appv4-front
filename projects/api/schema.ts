@@ -3380,12 +3380,29 @@ export interface components {
             journees?: components["schemas"]["JourneeItem"][];
         };
         AnalyseBodyResponse: {
-            strengths?: components["schemas"]["AnalysePointResponse"][];
-            weaknesses?: components["schemas"]["AnalysePointResponse"][];
+            subjects?: components["schemas"]["AnalyseSubjectResponse"][];
         };
-        AnalysePointResponse: {
+        AnalyseFormStatResponse: {
+            formLabel?: string;
+            /** Format: int32 */
+            passedCount?: number;
+            /** Format: int32 */
+            failedCount?: number;
+        };
+        AnalysePhraseResponse: {
             text?: string;
+        };
+        AnalyseSubjectResponse: {
             subjectLabel?: string;
+            /** Format: int32 */
+            successPercent?: number;
+            /** Format: int32 */
+            passedCount?: number;
+            /** Format: int32 */
+            failedCount?: number;
+            forms?: components["schemas"]["AnalyseFormStatResponse"][];
+            strengths?: components["schemas"]["AnalysePhraseResponse"][];
+            weaknesses?: components["schemas"]["AnalysePhraseResponse"][];
         };
         ChildAnalyseResponse: {
             availableWindows?: components["schemas"]["WindowOptionResponse"][];

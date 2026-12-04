@@ -244,33 +244,60 @@
               }
             </header>
             @if (hasAnalyse(insight) && insight.analyse; as body) {
-              <div class="panel-body analyse-grid">
-                <div class="analyse-col ok" data-testid="parent-suivis-analyse-strengths">
-                  <h3>Points forts</h3>
-                  <ul>
-                    @for (point of body.strengths ?? []; track $index) {
-                      <li [attr.data-testid]="'parent-suivis-analyse-strength-' + $index">
-                        <p class="point-text">{{ point.text }}</p>
-                        @if (point.subjectLabel) {
-                          <span class="tag">{{ point.subjectLabel }}</span>
+              <div class="panel-body analyse-subjects" data-testid="parent-suivis-analyse-subjects">
+                @for (subject of body.subjects ?? []; track subject.subjectLabel) {
+                  <section class="analyse-subject" [attr.data-testid]="'parent-suivis-analyse-subject-' + $index">
+                    <button
+                      type="button"
+                      class="analyse-subject-toggle"
+                      [attr.aria-expanded]="isSubjectOpen(subject.subjectLabel)"
+                      [attr.data-testid]="'parent-suivis-analyse-toggle-' + $index"
+                      (click)="toggleSubject(subject.subjectLabel)"
+                    >
+                      <span class="analyse-subject-name">{{ subject.subjectLabel }}</span>
+                      <span class="analyse-subject-rate">{{ subject.successPercent }}&nbsp;%</span>
+                    </button>
+                    @if (isSubjectOpen(subject.subjectLabel)) {
+                      <div class="analyse-subject-body">
+                        <ul class="analyse-forms" data-testid="parent-suivis-analyse-forms">
+                          @for (form of subject.forms ?? []; track form.formLabel) {
+                            <li>
+                              <span class="form-label">{{ form.formLabel }}</span>
+                              <ul class="form-stats">
+                                <li>Réussites : {{ form.passedCount }}</li>
+                                <li>Échecs : {{ form.failedCount }}</li>
+                              </ul>
+                            </li>
+                          }
+                        </ul>
+                        @if ((subject.strengths?.length ?? 0) > 0) {
+                          <div class="analyse-col ok" data-testid="parent-suivis-analyse-strengths">
+                            <h3>Points forts</h3>
+                            <ul>
+                              @for (point of subject.strengths ?? []; track $index) {
+                                <li [attr.data-testid]="'parent-suivis-analyse-strength-' + $index">
+                                  <p class="point-text">{{ point.text }}</p>
+                                </li>
+                              }
+                            </ul>
+                          </div>
                         }
-                      </li>
-                    }
-                  </ul>
-                </div>
-                <div class="analyse-col bad" data-testid="parent-suivis-analyse-weaknesses">
-                  <h3>Points faibles</h3>
-                  <ul>
-                    @for (point of body.weaknesses ?? []; track $index) {
-                      <li [attr.data-testid]="'parent-suivis-analyse-weakness-' + $index">
-                        <p class="point-text">{{ point.text }}</p>
-                        @if (point.subjectLabel) {
-                          <span class="tag">{{ point.subjectLabel }}</span>
+                        @if ((subject.weaknesses?.length ?? 0) > 0) {
+                          <div class="analyse-col bad" data-testid="parent-suivis-analyse-weaknesses">
+                            <h3>Points faibles</h3>
+                            <ul>
+                              @for (point of subject.weaknesses ?? []; track $index) {
+                                <li [attr.data-testid]="'parent-suivis-analyse-weakness-' + $index">
+                                  <p class="point-text">{{ point.text }}</p>
+                                </li>
+                              }
+                            </ul>
+                          </div>
                         }
-                      </li>
+                      </div>
                     }
-                  </ul>
-                </div>
+                  </section>
+                }
               </div>
             }
           </section>

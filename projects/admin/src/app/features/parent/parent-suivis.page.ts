@@ -46,6 +46,8 @@ export class ParentSuivisPage implements OnInit {
   readonly selectedId = signal<number | null>(null);
   readonly progress = signal<ParentProgressResponse | null>(null);
   readonly insights = signal<ChildAnalyseResponse | null>(null);
+  /** Matière ouverte dans l'accordion Analyse (subjectLabel). */
+  readonly openSubject = signal<string | null>(null);
   readonly weekIndex = signal(0);
   readonly missionWeekIndex = signal(0);
   readonly missionPicked = signal<string | null>(null);
@@ -202,17 +204,25 @@ export class ParentSuivisPage implements OnInit {
   }
 
   hasAnalyse(shown: ChildAnalyseResponse | null): boolean {
-    const body = shown?.analyse;
-    if (body == null) {
-      return false;
+    return (shown?.analyse?.subjects?.length ?? 0) > 0;
+  }
+
+  toggleSubject(label: string | undefined | null): void {
+    if (label == null || label === '') {
+      return;
     }
-    return (body.strengths?.length ?? 0) > 0 || (body.weaknesses?.length ?? 0) > 0;
+    this.openSubject.update((current) => (current === label ? null : label));
+  }
+
+  isSubjectOpen(label: string | undefined | null): boolean {
+    return label != null && label !== '' && this.openSubject() === label;
   }
 
   private load(childId: number): void {
     this.error.set(null);
     this.progress.set(null);
     this.insights.set(null);
+    this.openSubject.set(null);
     this.loading.set(true);
     const request = ++this.request;
     this.progressApi.read(childId).subscribe({
@@ -246,12 +256,15 @@ export class ParentSuivisPage implements OnInit {
           return;
         }
         this.insights.set(body);
+        const first = body.analyse?.subjects?.[0]?.subjectLabel;
+        this.openSubject.set(first ?? null);
       },
       error: () => {
         if (request !== this.insightsRequest) {
           return;
         }
         this.insights.set(null);
+        this.openSubject.set(null);
       },
     });
   }
