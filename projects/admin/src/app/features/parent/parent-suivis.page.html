@@ -250,7 +250,7 @@
                   <ul>
                     @for (point of body.strengths ?? []; track $index) {
                       <li [attr.data-testid]="'parent-suivis-analyse-strength-' + $index">
-                        <div>{{ point.text }}</div>
+                        <p class="point-text">{{ point.text }}</p>
                         @if (point.subjectLabel) {
                           <span class="tag">{{ point.subjectLabel }}</span>
                         }
@@ -263,7 +263,7 @@
                   <ul>
                     @for (point of body.weaknesses ?? []; track $index) {
                       <li [attr.data-testid]="'parent-suivis-analyse-weakness-' + $index">
-                        <div>{{ point.text }}</div>
+                        <p class="point-text">{{ point.text }}</p>
                         @if (point.subjectLabel) {
                           <span class="tag">{{ point.subjectLabel }}</span>
                         }
