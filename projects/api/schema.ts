@@ -1828,6 +1828,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/admin/parents/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Proposer des parents par nom affiché
+         * @description Recherche un fragment contigu du nom affiché, sans tenir compte de la casse, des accents ni des espaces en début et fin de saisie. L'email n'est pas recherché.
+         */
+        get: operations["suggestAdminParents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/int/admin/ai/usage": {
         parameters: {
             query?: never;
@@ -3667,6 +3687,12 @@ export interface components {
         TeacherRequestListResponse: {
             requests?: components["schemas"]["TeacherRequestItem"][];
             truncated?: boolean;
+        };
+        AdminParentSuggestionItem: {
+            /** Format: int64 */
+            parentUserId: number;
+            displayName: string;
+            email: string;
         };
         HumeurChoiceListResponse: {
             choices?: components["schemas"]["HumeurChoiceItem"][];
@@ -8831,6 +8857,44 @@ export interface operations {
                 };
             };
             /** @description Le compte n'est pas admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    suggestAdminParents: {
+        parameters: {
+            query?: {
+                query?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Au plus 20 parents, par nom affiché croissant puis identifiant croissant. Une saisie vide, composée uniquement d'espaces ou sans correspondance renvoie []. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminParentSuggestionItem"][];
+                };
+            };
+            /** @description Jeton absent ou invalide */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Réservé à l'admin */
             403: {
                 headers: {
                     [name: string]: unknown;

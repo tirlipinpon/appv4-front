@@ -87,6 +87,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'admin/parents',
+    canActivate: [recoveryPromptGuard],
+    loadChildren: () =>
+      import('./features/admin/parents/parents.routes').then((m) => m.PARENTS_ROUTES),
+  },
+  {
     path: 'admin/ia',
     canActivate: [recoveryPromptGuard],
     loadChildren: () => import('./features/admin/ia/ia.routes').then((m) => m.IA_ROUTES),
