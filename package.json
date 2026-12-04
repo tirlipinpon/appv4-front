@@ -22,7 +22,8 @@
     "e2e": "playwright test",
     "e2e:visual": "playwright test --ui --ui-host=127.0.0.1 --ui-port=9333",
     "api:generate": "node scripts/api-generate.mjs",
-    "api:check": "node scripts/api-check.mjs"
+    "api:check": "node scripts/api-check.mjs",
+    "prototype:analyse": "npx --yes serve projects/admin/src/app/features/parent/prototype-analyse -p 4310"
   },
   "private": true,
   "dependencies": {

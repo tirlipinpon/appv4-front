@@ -134,16 +134,31 @@ describe('ParentSuivisPage', () => {
             strengths: [{ text: 'QCM en hausse' }],
             weaknesses: [{ text: 'Trou du soir' }],
           },
+          {
+            subjectLabel: 'Français',
+            successPercent: 100,
+            passedCount: 2,
+            failedCount: 0,
+            forms: [{ formLabel: 'Dictée', passedCount: 2, failedCount: 0 }],
+            strengths: [{ text: 'Dictées stables' }],
+            weaknesses: [],
+          },
         ],
       },
     });
 
-    expect(text('[data-testid="parent-suivis-analyse-toggle-0"]')).toContain('Maths');
-    expect(text('[data-testid="parent-suivis-analyse-toggle-0"]')).toContain('50');
+    expect(text('[data-testid="parent-suivis-analyse-rail-0"]')).toContain('Maths');
+    expect(text('[data-testid="parent-suivis-analyse-rail-0"]')).toContain('50');
     expect(text('[data-testid="parent-suivis-analyse-forms"]')).toContain('Réussites : 1');
     expect(text('[data-testid="parent-suivis-analyse-forms"]')).toContain('Échecs : 1');
     expect(text('[data-testid="parent-suivis-analyse-strength-0"]')).toContain('QCM en hausse');
     expect(text('[data-testid="parent-suivis-analyse-weakness-0"]')).toContain('Trou du soir');
+
+    (fixture.nativeElement.querySelector('[data-testid="parent-suivis-analyse-rail-1"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(text('[data-testid="parent-suivis-analyse-panel"]')).toContain('Français');
+    expect(text('[data-testid="parent-suivis-analyse-strength-0"]')).toContain('Dictées stables');
+
 
     (fixture.nativeElement.querySelector('[data-testid="parent-suivis-analyse-window-30"]') as HTMLButtonElement).click();
     http.expectOne(insightsUrl(2, '30')).flush({

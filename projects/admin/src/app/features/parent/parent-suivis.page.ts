@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import type {
+  AnalyseSubjectResponse,
   ChildAnalyseResponse,
   ParentChildResponse,
   ParentProgressResponse,
@@ -46,8 +47,8 @@ export class ParentSuivisPage implements OnInit {
   readonly selectedId = signal<number | null>(null);
   readonly progress = signal<ParentProgressResponse | null>(null);
   readonly insights = signal<ChildAnalyseResponse | null>(null);
-  /** Matière ouverte dans l'accordion Analyse (subjectLabel). */
-  readonly openSubject = signal<string | null>(null);
+  /** Matière sélectionnée dans le rail Analyse (subjectLabel). */
+  readonly selectedSubject = signal<string | null>(null);
   readonly weekIndex = signal(0);
   readonly missionWeekIndex = signal(0);
   readonly missionPicked = signal<string | null>(null);
@@ -77,6 +78,14 @@ export class ParentSuivisPage implements OnInit {
   });
   readonly successChart = computed(() => gaugeChart(this.progress()?.recentSuccess));
   readonly formeChart = computed(() => formeBars(this.progress()?.repeatedErrorPatterns ?? []));
+  readonly analyseSubject = computed((): AnalyseSubjectResponse | null => {
+    const subjects = this.insights()?.analyse?.subjects ?? [];
+    if (subjects.length === 0) {
+      return null;
+    }
+    const label = this.selectedSubject();
+    return subjects.find((subject) => subject.subjectLabel === label) ?? subjects[0] ?? null;
+  });
 
   ngOnInit(): void {
     this.childrenApi.load().subscribe({
@@ -207,22 +216,18 @@ export class ParentSuivisPage implements OnInit {
     return (shown?.analyse?.subjects?.length ?? 0) > 0;
   }
 
-  toggleSubject(label: string | undefined | null): void {
+  selectSubject(label: string | undefined | null): void {
     if (label == null || label === '') {
       return;
     }
-    this.openSubject.update((current) => (current === label ? null : label));
-  }
-
-  isSubjectOpen(label: string | undefined | null): boolean {
-    return label != null && label !== '' && this.openSubject() === label;
+    this.selectedSubject.set(label);
   }
 
   private load(childId: number): void {
     this.error.set(null);
     this.progress.set(null);
     this.insights.set(null);
-    this.openSubject.set(null);
+    this.selectedSubject.set(null);
     this.loading.set(true);
     const request = ++this.request;
     this.progressApi.read(childId).subscribe({
@@ -242,6 +247,7 @@ export class ParentSuivisPage implements OnInit {
         }
         this.progress.set(null);
         this.insights.set(null);
+        this.selectedSubject.set(null);
         this.loading.set(false);
         this.error.set(httpErrorMessage(err, 'Suivi indisponible.'));
       },
@@ -257,14 +263,14 @@ export class ParentSuivisPage implements OnInit {
         }
         this.insights.set(body);
         const first = body.analyse?.subjects?.[0]?.subjectLabel;
-        this.openSubject.set(first ?? null);
+        this.selectedSubject.set(first ?? null);
       },
       error: () => {
         if (request !== this.insightsRequest) {
           return;
         }
         this.insights.set(null);
-        this.openSubject.set(null);
+        this.selectedSubject.set(null);
       },
     });
   }
