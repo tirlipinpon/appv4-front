@@ -1454,6 +1454,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/teacher/students/{childId}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire l'analyse forces et faiblesses d'un élève */
+        get: operations["readTeacherStudentInsights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/int/teacher/question-gamification": {
         parameters: {
             query?: never;
@@ -1650,6 +1667,23 @@ export interface paths {
         };
         /** Lire la photo, les jours d'XP, la mission et les quatre lectures */
         get: operations["readParentProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/parent/children/{childId}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire l'analyse forces et faiblesses d'un enfant */
+        get: operations["readParentChildInsights"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3344,6 +3378,23 @@ export interface components {
             month?: number;
             currentMonth?: boolean;
             journees?: components["schemas"]["JourneeItem"][];
+        };
+        AnalyseBodyResponse: {
+            strengths?: components["schemas"]["AnalysePointResponse"][];
+            weaknesses?: components["schemas"]["AnalysePointResponse"][];
+        };
+        AnalysePointResponse: {
+            text?: string;
+            subjectLabel?: string;
+        };
+        ChildAnalyseResponse: {
+            availableWindows?: components["schemas"]["WindowOptionResponse"][];
+            selectedWindow?: string;
+            analyse?: components["schemas"]["AnalyseBodyResponse"];
+        };
+        WindowOptionResponse: {
+            code?: string;
+            label?: string;
         };
         TeacherQuestionDifficultyItem: {
             code?: string;
@@ -8132,6 +8183,48 @@ export interface operations {
             };
         };
     };
+    readTeacherStudentInsights: {
+        parameters: {
+            query?: {
+                window?: string;
+            };
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fenêtres disponibles et analyse éventuelle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChildAnalyseResponse"];
+                };
+            };
+            /** @description Le jeton n'est pas dans l'espace professeur */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Cet élève n'est pas dans tes classes */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
     getTeacherQuestionGamification: {
         parameters: {
             query?: never;
@@ -8480,6 +8573,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ParentProgressResponse"];
+                };
+            };
+            /** @description Le jeton n'est pas dans l'espace parent */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Cet enfant est introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    readParentChildInsights: {
+        parameters: {
+            query?: {
+                window?: string;
+            };
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fenêtres disponibles et analyse éventuelle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChildAnalyseResponse"];
                 };
             };
             /** @description Le jeton n'est pas dans l'espace parent */
