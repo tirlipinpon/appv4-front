@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PROTOTYPE — Analyse layouts A1–A4 (throwaway)</title>
+    <style>
+      :root {
+        --bg: #0f141c;
+        --card: #1a202e;
+        --surface: #121826;
+        --text: #e8ecf4;
+        --muted: #9aa6bd;
+        --outline: #2a3548;
+        --primary: #3d6fd8;
+        --violet: #9f78ff;
+        --ok: #3fbf8f;
+        --bad: #e06b6b;
+        --font: "Segoe UI", system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font);
+        background: radial-gradient(1200px 600px at 20% -10%, #1b2740, var(--bg));
+        color: var(--text);
+        min-height: 100vh;
+        padding: 1rem 1rem 6.5rem;
+      }
+      .banner {
+        border: 1px dashed #c9a227;
+        background: #3a2f10;
+        color: #ffe9a8;
+        padding: 0.55rem 0.8rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+      }
+      .page {
+        max-width: 980px;
+        margin: 0 auto;
+        display: grid;
+        gap: 1rem;
+      }
+      .band,
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--outline);
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+      }
+      .band {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        align-items: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.15rem;
+      }
+      .fake {
+        opacity: 0.55;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 0.85rem;
+      }
+      .head h2 {
+        margin: 0;
+        font-size: 1.05rem;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .windows {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+      .windows button,
+      .rail button,
+      .picks button {
+        border: 1px solid var(--outline);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 0.4rem 0.9rem;
+        cursor: pointer;
+        font: inherit;
+      }
+      .windows button[aria-current="true"],
+      .rail button[aria-current="true"],
+      .picks button[aria-current="true"] {
+        background: var(--primary);
+        border-color: var(--primary);
+        font-weight: 700;
+      }
+      .grid-a {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+      @media (max-width: 720px) {
+        .grid-a,
+        .a3-shell {
+          grid-template-columns: 1fr;
+        }
+      }
+      .col h3 {
+        margin: 0 0 0.6rem;
+        font-size: 0.95rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .col ul,
+      .forms,
+      .form-stats,
+      .subjects {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .col ul {
+        display: grid;
+        gap: 0.55rem;
+      }
+      .col li {
+        border: 1px solid var(--outline);
+        border-radius: 10px;
+        padding: 0.7rem 0.8rem;
+        background: var(--surface);
+      }
+      .col.ok li {
+        border-color: color-mix(in srgb, var(--ok) 45%, var(--outline));
+      }
+      .col.bad li {
+        border-color: color-mix(in srgb, var(--bad) 45%, var(--outline));
+      }
+      .tag {
+        display: inline-block;
+        margin-top: 0.35rem;
+        font-size: 0.75rem;
+        color: var(--violet);
+      }
+      .forms {
+        display: grid;
+        gap: 0.55rem;
+        margin: 0.75rem 0 1rem;
+      }
+      .forms > li {
+        border: 1px solid var(--outline);
+        border-radius: 8px;
+        padding: 0.55rem 0.65rem;
+        background: var(--surface);
+      }
+      .form-label {
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+      .form-stats {
+        margin-top: 0.25rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+        display: grid;
+        gap: 0.1rem;
+      }
+      .subject {
+        border: 1px solid var(--outline);
+        border-radius: 12px;
+        background: var(--surface);
+        overflow: hidden;
+        margin-bottom: 0.65rem;
+      }
+      .subject:last-child {
+        margin-bottom: 0;
+      }
+      .toggle {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        padding: 0.85rem 1rem;
+        font: inherit;
+        cursor: pointer;
+        text-align: start;
+      }
+      .toggle[aria-expanded="true"] {
+        border-bottom: 1px solid var(--outline);
+      }
+      .rate {
+        flex-shrink: 0;
+        font-weight: 700;
+        color: var(--violet);
+        font-variant-numeric: tabular-nums;
+      }
+      .body {
+        padding: 0.85rem 1rem 1rem;
+        display: grid;
+        gap: 1rem;
+      }
+      .a3-shell {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 1rem;
+      }
+      .rail {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+      }
+      .rail button {
+        border-radius: 10px;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        text-align: start;
+      }
+      .dock {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        justify-content: center;
+        padding: 0.75rem;
+        background: rgb(10 14 22 / 92%);
+        border-top: 1px solid var(--outline);
+        backdrop-filter: blur(8px);
+      }
+      .dock button {
+        border: 1px solid var(--outline);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 0.45rem 0.95rem;
+        cursor: pointer;
+        font: inherit;
+      }
+      .dock button[aria-current="true"] {
+        background: var(--violet);
+        border-color: var(--violet);
+        color: #12081f;
+        font-weight: 700;
+      }
+      .hint {
+        margin: 0.35rem 0 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="banner">
+        PROTOTYPE jetable — 4 layouts Analyse (A1–A4). Switch via la barre du bas ou
+        <code>?variant=A2</code>. Pas de produit.
+      </div>
+      <div class="band">
+        <h1>Suivi</h1>
+        <div class="picks">
+          <button type="button" aria-current="true">Akira</button>
+          <button type="button">sappho</button>
+        </div>
+        <span class="fake">bandeau Suivi (décor)</span>
+      </div>
+      <div id="mount"></div>
+      <pre id="state" class="fake" style="white-space: pre-wrap"></pre>
+    </div>
+    <nav class="dock" aria-label="Variantes prototype">
+      <button type="button" data-v="A1">A1 · A + stats bas</button>
+      <button type="button" data-v="A2">A2 · A dans matière</button>
+      <button type="button" data-v="A3">A3 · Rail matières</button>
+      <button type="button" data-v="A4">A4 · Stats puis A</button>
+    </nav>
+    <script>
+      const WINDOWS = [
+        { code: "7", label: "7 jours" },
+        { code: "30", label: "30 jours" },
+        { code: "all", label: "Tout l'historique" },
+      ];
+      const SUBJECTS = [
+        {
+          subjectLabel: "Mathématiques",
+          successPercent: 67,
+          forms: [
+            { formLabel: "Ordre", passedCount: 2, failedCount: 0 },
+            { formLabel: "Choix multiples", passedCount: 2, failedCount: 3 },
+            { formLabel: "Case vide", passedCount: 2, failedCount: 1 },
+          ],
+          strengths: [
+            {
+              text: "Réussites régulières en Ordre et Vrai ou faux, avec Case vide globalement réussie.",
+            },
+          ],
+          weaknesses: [
+            {
+              text: "Choix multiples plus souvent échoués que réussis, malgré de bons résultats ailleurs.",
+            },
+          ],
+        },
+        {
+          subjectLabel: "Cinéma",
+          successPercent: 62,
+          forms: [
+            { formLabel: "Image à cliquer", passedCount: 2, failedCount: 0 },
+            { formLabel: "Vrai ou faux", passedCount: 1, failedCount: 2 },
+          ],
+          strengths: [{ text: "Bonne tenue sur Image à cliquer." }],
+          weaknesses: [{ text: "Vrai ou faux encore fragile sur cette période." }],
+        },
+        {
+          subjectLabel: "Français",
+          successPercent: 100,
+          forms: [{ formLabel: "Choix multiples", passedCount: 3, failedCount: 0 }],
+          strengths: [{ text: "Choix multiples réussis sans échec." }],
+          weaknesses: [],
+        },
+      ];
+
+      let selectedWindow = "30";
+      let openSubject = SUBJECTS[0].subjectLabel;
+      let selectedRail = SUBJECTS[0].subjectLabel;
+
+      const VARIANTS = [
+        { key: "A1", name: "A classique + stats matières en bas" },
+        { key: "A2", name: "Accordion matière, grille A dedans" },
+        { key: "A3", name: "Rail matières + panneau A" },
+        { key: "A4", name: "Stats d'abord, phrases A ensuite" },
+      ];
+
+      function currentKey() {
+        const v = new URLSearchParams(location.search).get("variant") || "A2";
+        return VARIANTS.some((x) => x.key === v) ? v : "A2";
+      }
+
+      function setVariant(key) {
+        const url = new URL(location.href);
+        url.searchParams.set("variant", key);
+        history.replaceState(null, "", url);
+        render();
+      }
+
+      function windowButtons() {
+        return WINDOWS.map(
+          (w) =>
+            `<button type="button" data-win="${w.code}" aria-current="${
+              w.code === selectedWindow ? "true" : "false"
+            }">${w.label}</button>`
+        ).join("");
+      }
+
+      function formsList(subject) {
+        return `<ul class="forms">${subject.forms
+          .map(
+            (f) => `<li>
+              <div class="form-label">${f.formLabel}</div>
+              <ul class="form-stats">
+                <li>Réussites : ${f.passedCount}</li>
+                <li>Échecs : ${f.failedCount}</li>
+              </ul>
+            </li>`
+          )
+          .join("")}</ul>`;
+      }
+
+      function dualColumns(strengths, weaknesses, withTag) {
+        const card = (p, tag) =>
+          `<li><div>${p.text}</div>${tag ? `<span class="tag">${tag}</span>` : ""}</li>`;
+        return `<div class="grid-a">
+          <div class="col ok">
+            <h3>Points forts</h3>
+            <ul>${strengths.map((p) => card(p, withTag)).join("") || "<li class='fake'>Aucun</li>"}</ul>
+          </div>
+          <div class="col bad">
+            <h3>Points faibles</h3>
+            <ul>${weaknesses.map((p) => card(p, withTag)).join("") || "<li class='fake'>Aucun</li>"}</ul>
+          </div>
+        </div>`;
+      }
+
+      function flatPoints(kind) {
+        return SUBJECTS.flatMap((s) =>
+          (kind === "ok" ? s.strengths : s.weaknesses).map((p) => ({
+            ...p,
+            subjectLabel: s.subjectLabel,
+          }))
+        );
+      }
+
+      function renderA1() {
+        return `<section class="panel">
+          <div class="head"><h2>Analyse</h2><div class="windows">${windowButtons()}</div></div>
+          ${dualColumns(flatPoints("ok"), flatPoints("bad"), true)}
+          <p class="hint">Stats par matière (sous le récit A)</p>
+          ${SUBJECTS.map(
+            (s) => `<div class="subject" style="margin-top:0.55rem">
+              <div class="toggle" style="cursor:default">
+                <span>${s.subjectLabel}</span><span class="rate">${s.successPercent} %</span>
+              </div>
+              <div class="body">${formsList(s)}</div>
+            </div>`
+          ).join("")}
+        </section>`;
+      }
+
+      function renderA2() {
+        return `<section class="panel">
+          <div class="head"><h2>Analyse</h2><div class="windows">${windowButtons()}</div></div>
+          ${SUBJECTS.map((s) => {
+            const open = openSubject === s.subjectLabel;
+            return `<div class="subject">
+              <button type="button" class="toggle" data-open="${s.subjectLabel}" aria-expanded="${open}">
+                <span>${s.subjectLabel}</span><span class="rate">${s.successPercent} %</span>
+              </button>
+              ${
+                open
+                  ? `<div class="body">${formsList(s)}${dualColumns(
+                      s.strengths,
+                      s.weaknesses,
+                      false
+                    )}</div>`
+                  : ""
+              }
+            </div>`;
+          }).join("")}
+        </section>`;
+      }
+
+      function renderA3() {
+        const s = SUBJECTS.find((x) => x.subjectLabel === selectedRail) || SUBJECTS[0];
+        return `<section class="panel">
+          <div class="head"><h2>Analyse</h2><div class="windows">${windowButtons()}</div></div>
+          <div class="a3-shell">
+            <div class="rail">
+              ${SUBJECTS.map(
+                (x) => `<button type="button" data-rail="${x.subjectLabel}" aria-current="${
+                  x.subjectLabel === s.subjectLabel ? "true" : "false"
+                }"><span>${x.subjectLabel}</span><span class="rate">${x.successPercent} %</span></button>`
+              ).join("")}
+            </div>
+            <div>
+              <h3 style="margin:0 0 0.5rem">${s.subjectLabel} · ${s.successPercent} %</h3>
+              ${formsList(s)}
+              ${dualColumns(s.strengths, s.weaknesses, false)}
+            </div>
+          </div>
+        </section>`;
+      }
+
+      function renderA4() {
+        return `<section class="panel">
+          <div class="head"><h2>Analyse</h2><div class="windows">${windowButtons()}</div></div>
+          ${SUBJECTS.map((s) => {
+            const open = openSubject === s.subjectLabel;
+            return `<div class="subject">
+              <button type="button" class="toggle" data-open="${s.subjectLabel}" aria-expanded="${open}">
+                <span>${s.subjectLabel}</span><span class="rate">${s.successPercent} %</span>
+              </button>
+              ${
+                open
+                  ? `<div class="body">
+                      <div>
+                        <h3 style="margin:0 0 0.4rem;color:var(--muted);font-size:0.95rem">Compteurs</h3>
+                        ${formsList(s)}
+                      </div>
+                      ${dualColumns(s.strengths, s.weaknesses, false)}
+                    </div>`
+                  : ""
+              }
+            </div>`;
+          }).join("")}
+        </section>`;
+      }
+
+      function render() {
+        const key = currentKey();
+        const html =
+          key === "A1"
+            ? renderA1()
+            : key === "A3"
+              ? renderA3()
+              : key === "A4"
+                ? renderA4()
+                : renderA2();
+        document.getElementById("mount").innerHTML = html;
+        document.querySelectorAll(".dock button").forEach((b) => {
+          b.setAttribute("aria-current", b.dataset.v === key ? "true" : "false");
+        });
+        document.getElementById("state").textContent = JSON.stringify(
+          {
+            question: "Quel layout Analyse garder ?",
+            variant: key,
+            name: VARIANTS.find((v) => v.key === key).name,
+            selectedWindow,
+            openSubject,
+            selectedRail,
+          },
+          null,
+          2
+        );
+        bind();
+      }
+
+      function bind() {
+        document.querySelectorAll("[data-win]").forEach((btn) => {
+          btn.onclick = () => {
+            selectedWindow = btn.dataset.win;
+            render();
+          };
+        });
+        document.querySelectorAll("[data-open]").forEach((btn) => {
+          btn.onclick = () => {
+            const label = btn.dataset.open;
+            openSubject = openSubject === label ? null : label;
+            render();
+          };
+        });
+        document.querySelectorAll("[data-rail]").forEach((btn) => {
+          btn.onclick = () => {
+            selectedRail = btn.dataset.rail;
+            render();
+          };
+        });
+      }
+
+      document.querySelectorAll(".dock button").forEach((b) => {
+        b.onclick = () => setVariant(b.dataset.v);
+      });
+
+      render();
+    </script>
+  </body>
+</html>
