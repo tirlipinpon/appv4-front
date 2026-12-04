@@ -139,3 +139,7 @@ export type ChangesResponse = components['schemas']['ChangesResponse'];
 export type ChangeResponse = components['schemas']['ChangeResponse'];
 export type ParentProgressResponse = components['schemas']['ParentProgressResponse'];
 export type ProgressDayResponse = components['schemas']['ProgressDayResponse'];
+export type ChildAnalyseResponse = components['schemas']['ChildAnalyseResponse'];
+export type AnalyseBodyResponse = components['schemas']['AnalyseBodyResponse'];
+export type AnalysePointResponse = components['schemas']['AnalysePointResponse'];
+export type WindowOptionResponse = components['schemas']['WindowOptionResponse'];

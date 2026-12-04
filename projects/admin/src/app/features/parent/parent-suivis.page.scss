@@ -316,6 +316,67 @@ tbody tr:hover {
   margin: 0;
 }
 
+.analyse-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.windows button {
+  padding: 0.35rem 0.9rem;
+}
+
+.analyse-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.analyse-col h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--app-text-muted);
+}
+
+.analyse-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.analyse-col li {
+  border: 1px solid var(--app-outline);
+  border-radius: 10px;
+  padding: 0.7rem 0.8rem;
+  background: var(--app-surface);
+}
+
+.analyse-col.ok li {
+  border-color: color-mix(in srgb, #3fbf8f 45%, var(--app-outline));
+}
+
+.analyse-col.bad li {
+  border-color: color-mix(in srgb, #e06b6b 45%, var(--app-outline));
+}
+
+.analyse-col .tag {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--suivi-violet);
+}
+
 @media (max-width: 720px) {
   .band,
   .band .picks {
@@ -327,7 +388,8 @@ tbody tr:hover {
     white-space: normal;
   }
 
-  .charts {
+  .charts,
+  .analyse-grid {
     grid-template-columns: 1fr;
   }
 

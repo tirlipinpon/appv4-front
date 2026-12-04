@@ -222,6 +222,60 @@
           </div>
         </section>
       }
+
+      @if (insights(); as insight) {
+        @if ((insight.availableWindows?.length ?? 0) > 0 || hasAnalyse(insight)) {
+          <section class="panel analyse" data-testid="parent-suivis-analyse">
+            <header class="panel-head analyse-head">
+              <h2>Analyse</h2>
+              @if ((insight.availableWindows?.length ?? 0) > 0) {
+                <div class="windows" data-testid="parent-suivis-analyse-windows">
+                  @for (option of insight.availableWindows ?? []; track option.code) {
+                    <button
+                      type="button"
+                      [attr.data-testid]="'parent-suivis-analyse-window-' + option.code"
+                      [attr.aria-current]="option.code === insight.selectedWindow ? 'true' : null"
+                      (click)="pickWindow(option.code)"
+                    >
+                      {{ option.label }}
+                    </button>
+                  }
+                </div>
+              }
+            </header>
+            @if (hasAnalyse(insight) && insight.analyse; as body) {
+              <div class="panel-body analyse-grid">
+                <div class="analyse-col ok" data-testid="parent-suivis-analyse-strengths">
+                  <h3>Points forts</h3>
+                  <ul>
+                    @for (point of body.strengths ?? []; track $index) {
+                      <li [attr.data-testid]="'parent-suivis-analyse-strength-' + $index">
+                        <div>{{ point.text }}</div>
+                        @if (point.subjectLabel) {
+                          <span class="tag">{{ point.subjectLabel }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </div>
+                <div class="analyse-col bad" data-testid="parent-suivis-analyse-weaknesses">
+                  <h3>Points faibles</h3>
+                  <ul>
+                    @for (point of body.weaknesses ?? []; track $index) {
+                      <li [attr.data-testid]="'parent-suivis-analyse-weakness-' + $index">
+                        <div>{{ point.text }}</div>
+                        @if (point.subjectLabel) {
+                          <span class="tag">{{ point.subjectLabel }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            }
+          </section>
+        }
+      }
     }
   </main>
 </div>

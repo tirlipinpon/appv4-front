@@ -113,6 +113,41 @@ describe('ParentSuivisPage', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="parent-suivis-trend"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="parent-suivis-slot"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="parent-suivis-minutes"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="parent-suivis-analyse"]')).toBeNull();
+  });
+
+  it('affiche l’analyse et change de fenêtre', () => {
+    openAkira(progress(), {
+      availableWindows: [
+        { code: '7', label: '7 jours' },
+        { code: '30', label: '30 jours' },
+      ],
+      selectedWindow: '7',
+      analyse: {
+        strengths: [{ text: 'QCM en hausse', subjectLabel: 'Maths' }],
+        weaknesses: [{ text: 'Trou du soir', subjectLabel: 'Maths' }],
+      },
+    });
+
+    expect(text('[data-testid="parent-suivis-analyse-strength-0"]')).toContain('QCM en hausse');
+    expect(text('[data-testid="parent-suivis-analyse-strength-0"]')).toContain('Maths');
+    expect(text('[data-testid="parent-suivis-analyse-weakness-0"]')).toContain('Trou du soir');
+
+    (fixture.nativeElement.querySelector('[data-testid="parent-suivis-analyse-window-30"]') as HTMLButtonElement).click();
+    http.expectOne(insightsUrl(2, '30')).flush({
+      availableWindows: [
+        { code: '7', label: '7 jours' },
+        { code: '30', label: '30 jours' },
+      ],
+      selectedWindow: '30',
+      analyse: {
+        strengths: [{ text: 'Sur le mois' }],
+        weaknesses: [],
+      },
+    });
+    fixture.detectChanges();
+
+    expect(text('[data-testid="parent-suivis-analyse-strength-0"]')).toContain('Sur le mois');
   });
 
   it('affiche le message de l’API quand l’enfant est refusé', () => {
@@ -129,12 +164,14 @@ describe('ParentSuivisPage', () => {
     expect(text('[data-testid="parent-suivis-error"]')).toBe('Cet enfant est introuvable.');
   });
 
-  function openAkira(body: object): void {
+  function openAkira(body: object, insights: object = { availableWindows: [], analyse: null }): void {
     http.expectOne(childrenUrl).flush({
       children: [{ id: 2, firstName: 'Akira', lastName: 'Iris' }],
     });
     http.expectOne(progressUrl(2)).flush(body);
     flushHeader();
+    fixture.detectChanges();
+    http.expectOne(insightsUrl(2)).flush(insights);
     fixture.detectChanges();
   }
 
@@ -152,6 +189,11 @@ describe('ParentSuivisPage', () => {
 
 function progressUrl(childId: number): string {
   return `http://localhost:8080/api/int/parent/children/${childId}/progress`;
+}
+
+function insightsUrl(childId: number, window?: string): string {
+  const base = `http://localhost:8080/api/int/parent/children/${childId}/insights`;
+  return window ? `${base}?window=${window}` : base;
 }
 
 function missionDays() {
