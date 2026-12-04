@@ -124,13 +124,25 @@ describe('ParentSuivisPage', () => {
       ],
       selectedWindow: '7',
       analyse: {
-        strengths: [{ text: 'QCM en hausse', subjectLabel: 'Maths' }],
-        weaknesses: [{ text: 'Trou du soir', subjectLabel: 'Maths' }],
+        subjects: [
+          {
+            subjectLabel: 'Maths',
+            successPercent: 50,
+            passedCount: 1,
+            failedCount: 1,
+            forms: [{ formLabel: 'Choix multiples', passedCount: 1, failedCount: 1 }],
+            strengths: [{ text: 'QCM en hausse' }],
+            weaknesses: [{ text: 'Trou du soir' }],
+          },
+        ],
       },
     });
 
+    expect(text('[data-testid="parent-suivis-analyse-toggle-0"]')).toContain('Maths');
+    expect(text('[data-testid="parent-suivis-analyse-toggle-0"]')).toContain('50');
+    expect(text('[data-testid="parent-suivis-analyse-forms"]')).toContain('Réussites : 1');
+    expect(text('[data-testid="parent-suivis-analyse-forms"]')).toContain('Échecs : 1');
     expect(text('[data-testid="parent-suivis-analyse-strength-0"]')).toContain('QCM en hausse');
-    expect(text('[data-testid="parent-suivis-analyse-strength-0"]')).toContain('Maths');
     expect(text('[data-testid="parent-suivis-analyse-weakness-0"]')).toContain('Trou du soir');
 
     (fixture.nativeElement.querySelector('[data-testid="parent-suivis-analyse-window-30"]') as HTMLButtonElement).click();
@@ -141,8 +153,17 @@ describe('ParentSuivisPage', () => {
       ],
       selectedWindow: '30',
       analyse: {
-        strengths: [{ text: 'Sur le mois' }],
-        weaknesses: [],
+        subjects: [
+          {
+            subjectLabel: 'Maths',
+            successPercent: 100,
+            passedCount: 2,
+            failedCount: 0,
+            forms: [{ formLabel: 'Choix multiples', passedCount: 2, failedCount: 0 }],
+            strengths: [{ text: 'Sur le mois' }],
+            weaknesses: [],
+          },
+        ],
       },
     });
     fixture.detectChanges();
