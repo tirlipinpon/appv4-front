@@ -1,0 +1,55 @@
+<div class="page">
+  <app-space-header />
+
+  <main class="content content-wide">
+    <h1>Parents</h1>
+    <p class="lead">Retrouver un parent par son nom affiché.</p>
+
+    @if (error(); as message) {
+      <p class="error" role="alert" data-testid="parents-error">{{ message }}</p>
+    }
+
+    <div class="search-block">
+      <app-search-field
+        class="parents-search"
+        testId="parents-search"
+        ariaLabel="Chercher un parent"
+        placeholder="Nom affiché"
+        [value]="query()"
+        (valueChange)="onQuery($event)"
+        (cleared)="onCleared()"
+        (enter)="onEnter()"
+      />
+
+      @if (listOpen()) {
+        <ul class="suggestions" data-testid="parents-suggestions">
+          @for (item of suggestions(); track item.parentUserId) {
+            <li>
+              <button
+                type="button"
+                class="suggestion"
+                [attr.data-testid]="'parents-suggestion-' + item.parentUserId"
+                (click)="choose(item)"
+              >
+                <span class="suggestion-name">{{ item.displayName }}</span>
+                @if (item.email) {
+                  <span class="suggestion-email">{{ item.email }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (selected(); as parent) {
+      <article class="fiche" data-testid="parents-fiche">
+        <h2>Fiche parent</h2>
+        <p data-testid="parents-fiche-name">{{ parent.displayName }}</p>
+        @if (parent.email) {
+          <p data-testid="parents-fiche-email">{{ parent.email }}</p>
+        }
+      </article>
+    }
+  </main>
+</div>

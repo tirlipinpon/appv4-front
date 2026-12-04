@@ -26,7 +26,7 @@ import { PARENT_MENU, SpaceMenuEntry, SpaceTrailNames, TEACHER_MENU, spaceTrail 
  * Coque des pages déjà connectées (SCRUM-166).
  * À gauche, les pages de l'espace. En haut, le nom du compte, les onglets Parent et Professeur, puis la déconnexion.
  * Un espace encore fermé (demande professeur, ouvrir parent) reste dans la barre du haut.
- * Un compte admin y voit aussi Demandes professeur, Humeurs et IA, y compris sur ces pages.
+ * Un compte admin y voit aussi Demandes professeur, Parents, Humeurs et IA, y compris sur ces pages.
  * Le fil reprend le catalogue du menu. Il ne remplace aucune rangée.
  */
 @Component({

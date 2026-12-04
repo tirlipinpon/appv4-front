@@ -102,7 +102,7 @@ describe('SpaceHeader', () => {
     expect(text).not.toContain('Administration');
   });
 
-  it('montre Demandes professeur, Humeurs, IA et Horaires au parent qui est admin', async () => {
+  it('montre Demandes professeur, Parents, Humeurs, IA et Horaires au parent qui est admin', async () => {
     await show({
       url: '/parent',
       token: { activeRole: SpaceRoles.parent, roles: [SpaceRoles.parent, 'admin'] },
@@ -113,12 +113,14 @@ describe('SpaceHeader', () => {
     ) as HTMLAnchorElement[];
     expect(adminLinks.map((link) => link.textContent?.trim())).toEqual([
       'Demandes professeur',
+      'Parents',
       'Humeurs',
       'IA',
       'Horaires',
     ]);
     expect(adminLinks.map((link) => link.getAttribute('href'))).toEqual([
       '/admin/teacher-requests',
+      '/admin/parents',
       '/admin/humeurs',
       '/admin/ia',
       '/admin/horaires',
@@ -307,6 +309,7 @@ describe('SpaceHeader', () => {
     ) as HTMLAnchorElement[];
     expect(adminLinks.map((link) => link.textContent?.trim())).toEqual([
       'Demandes professeur',
+      'Parents',
       'Humeurs',
       'IA',
       'Horaires',

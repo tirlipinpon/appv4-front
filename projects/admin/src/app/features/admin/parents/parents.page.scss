@@ -1,0 +1,85 @@
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.lead {
+  margin: 0.35rem 0 1.25rem;
+  color: var(--app-text-muted);
+}
+
+.error {
+  color: var(--app-danger, #9b1c1c);
+}
+
+.search-block {
+  position: relative;
+  max-width: 28rem;
+}
+
+.parents-search {
+  display: block;
+  width: 100%;
+  color: var(--app-text);
+}
+
+.suggestions {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  background: var(--app-surface-card);
+  border-radius: var(--app-radius-card);
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 12%, transparent);
+}
+
+.suggestion {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.65rem 0.75rem;
+  border: 0;
+  border-radius: calc(var(--app-radius-card) - 2px);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion:hover,
+.suggestion:focus-visible {
+  background: color-mix(in srgb, var(--app-text) 8%, transparent);
+  outline: none;
+}
+
+.suggestion-name {
+  font-weight: 600;
+}
+
+.suggestion-email {
+  font-size: 0.85rem;
+  color: var(--app-text-muted);
+}
+
+.fiche {
+  margin-top: 1.5rem;
+  padding: 1rem 1.1rem;
+  max-width: 28rem;
+  background: var(--app-surface-card);
+  border-radius: var(--app-radius-card);
+}
+
+.fiche h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.fiche p {
+  margin: 0.2rem 0;
+}

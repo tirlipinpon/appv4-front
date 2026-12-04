@@ -21,6 +21,7 @@ export type SpaceAccessResponse = Required<components['schemas']['SpaceAccessRes
 export type ConnectedAccountResponse = Required<components['schemas']['ConnectedAccountResponse']>;
 export type CompleteRolesRequest = components['schemas']['CompleteRolesRequest'];
 export type TeacherRequestItem = components['schemas']['TeacherRequestItem'];
+export type AdminParentSuggestionItem = components['schemas']['AdminParentSuggestionItem'];
 export type TeacherProfileResponse = components['schemas']['TeacherProfileResponse'];
 export type UpdateTeacherProfileRequest = components['schemas']['UpdateTeacherProfileRequest'];
 export type TeacherAssignedSchool = components['schemas']['TeacherAssignedSchool'];
