@@ -7,7 +7,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { ARRIVAL } from '../../shared/arrival/arrival-steps';
+import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 
 import { EMAIL_FORMAT_MESSAGE, isPlausibleEmail } from '../../shared/email-format/email-format';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
@@ -25,7 +26,7 @@ import { AccountRecoveryService } from './data-access/account-recovery.service';
   imports: [
     FormsModule,
     RouterLink,
-    MatToolbarModule,
+    ArrivalFrame,
     MatCardModule,
     MatDividerModule,
     MatFormFieldModule,
@@ -37,6 +38,7 @@ import { AccountRecoveryService } from './data-access/account-recovery.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountRecoveryPage {
+  protected readonly arrival = ARRIVAL.recovery;
   private readonly api = inject(AccountRecoveryService);
   private readonly googleOAuth = inject(GoogleOAuthService);
   private readonly facebookOAuth = inject(FacebookOAuthService);

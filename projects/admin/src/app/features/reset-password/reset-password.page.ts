@@ -8,7 +8,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { ARRIVAL } from '../../shared/arrival/arrival-steps';
+import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 import { map } from 'rxjs/operators';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -25,7 +26,7 @@ import { ResetPasswordService } from './data-access/reset-password.service';
   imports: [
     FormsModule,
     RouterLink,
-    MatToolbarModule,
+    ArrivalFrame,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
@@ -37,6 +38,7 @@ import { ResetPasswordService } from './data-access/reset-password.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResetPasswordPage {
+  protected readonly arrival = ARRIVAL.reset;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ResetPasswordService);

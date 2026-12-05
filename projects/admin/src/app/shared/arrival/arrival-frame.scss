@@ -1,0 +1,102 @@
+.bar {
+  display: flex;
+  align-items: center;
+  height: 4rem;
+  padding: 0 1.75rem;
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.trail {
+  padding: 0.85rem 1.75rem 1.1rem;
+  border-bottom: 1px solid var(--app-outline);
+}
+
+ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.past a {
+  color: var(--app-text-muted);
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.past a:hover {
+  color: var(--app-text);
+}
+
+.past a:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.join {
+  width: 2rem;
+  height: 2px;
+  background: var(--app-outline);
+  transform-origin: left center;
+  animation: trail-join 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.now {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: 100%;
+  color: var(--app-primary);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.now span[aria-current='step'] {
+  min-width: 0;
+}
+
+.dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--app-primary);
+  box-shadow: 0 0 0 0.28rem var(--app-primary-soft);
+}
+
+@media (max-width: 700px) {
+  .trail {
+    padding-inline: 1rem;
+  }
+
+  .now,
+  .past a {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .join {
+    animation: none;
+  }
+}
+
+@keyframes trail-join {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}

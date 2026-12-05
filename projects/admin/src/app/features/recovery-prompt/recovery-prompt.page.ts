@@ -6,7 +6,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { ARRIVAL } from '../../shared/arrival/arrival-steps';
+import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { landingPath } from '../../core/auth/space-landing';
@@ -22,7 +23,7 @@ import { RecoveryPromptService } from './data-access/recovery-prompt.service';
   selector: 'app-recovery-prompt-page',
   imports: [
     FormsModule,
-    MatToolbarModule,
+    ArrivalFrame,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
@@ -33,6 +34,7 @@ import { RecoveryPromptService } from './data-access/recovery-prompt.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecoveryPromptPage implements OnInit {
+  protected readonly arrival = ARRIVAL.contact;
   private readonly api = inject(RecoveryPromptService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
