@@ -116,6 +116,47 @@ describe('SchoolPickerComponent', () => {
     expect(byTestId('school-picker-result-2').getAttribute('aria-pressed')).toBe('false');
   }));
 
+  it('montre la suite du nom en gris et Tab l’ajoute sans choisir l’école', fakeAsync(() => {
+    const picked: SchoolOption[] = [];
+    const queries: string[] = [];
+    picker.picked.subscribe((school) => picked.push(school));
+    picker.nameSearch.subscribe((query) => queries.push(query));
+    fixture.componentRef.setInput('country', 'Belgique');
+    fixture.detectChanges();
+
+    type('ecole');
+    tick(300);
+    fixture.componentRef.setInput('nameResults', [
+      { ...hamaide, name: 'Ecole fondamentale' },
+      nouvelle,
+    ]);
+    fixture.detectChanges();
+
+    const ghost = byTestId('school-picker-name-ghost');
+    expect(ghost.textContent).toBe(' fondamentale');
+    expect(nameInput().value).toBe('ecole');
+
+    nameInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(nameInput().value).toBe('ecole fondamentale');
+    expect(picked).toEqual([]);
+    tick(300);
+    expect(queries.at(-1)).toBe('ecole fondamentale');
+  }));
+
+  it('complète fondam → entale en gris, sans parenthèses', fakeAsync(() => {
+    fixture.componentRef.setInput('country', 'Belgique');
+    fixture.detectChanges();
+    type('fondam');
+    tick(300);
+    fixture.componentRef.setInput('nameResults', [
+      { ...hamaide, name: 'Ecole nouvelle fondamentale libre' },
+    ]);
+    fixture.detectChanges();
+    expect(byTestId('school-picker-name-ghost').textContent).toBe('entale');
+    expect(nameInput().value).toBe('fondam');
+  }));
+
   it('n’affiche aucune carte quand l’API ne renvoie rien', fakeAsync(() => {
     fixture.componentRef.setInput('country', 'Belgique');
     fixture.detectChanges();

@@ -13,6 +13,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 import type { SchoolAddressMatchResponse, SchoolOption } from '../../core/api/api-models';
+import { bestSchoolNameGhost } from './school-name-ghost';
 
 /** Adresse à valider par le back. {@code confirmed} : l'adulte a relu l'adresse normalisée. */
 export interface SchoolAddressQuery {
@@ -32,6 +33,7 @@ const ADDRESS_LINE_MAX_LENGTH = 200;
  * Sélecteur d'École de l'annuaire : pays, puis nom ou adresse, puis une carte.
  * Aucun appel HTTP ici : l'hôte reçoit les recherches, appelle l'API et renvoie les résultats.
  * Le choix émis est toujours une ligne de l'annuaire renvoyée par l'API.
+ * Sur le nom : suggestion grise dans le champ (Tab l'accepte) ; la valeur reste le texte tapé sinon.
  */
 @Component({
   selector: 'app-school-picker',
@@ -113,6 +115,14 @@ export class SchoolPickerComponent implements OnDestroy {
     return outcome?.status === 'RESOLVED' ? outcome.schools : [];
   });
 
+  /** Suite grise après le texte tapé ; vide tant qu'aucune école ne colle. */
+  readonly nameGhost = computed(() => {
+    if (this.mode() !== 'name') {
+      return '';
+    }
+    return bestSchoolNameGhost(this.nameText(), this.nameResults());
+  });
+
   ngOnDestroy(): void {
     this.clearNameTimer();
   }
@@ -125,17 +135,27 @@ export class SchoolPickerComponent implements OnDestroy {
   onName(event: Event): void {
     const text = (event.target as HTMLInputElement).value;
     this.nameText.set(text);
-    this.clearNameTimer();
-    if (text.trim().length < NAME_MIN_LENGTH) {
+    this.scheduleNameSearch(text);
+  }
+
+  /** Tab (ou flèche droite en fin de saisie) ajoute la suite grise au texte du champ, sans choisir l'école. */
+  onNameKeydown(event: KeyboardEvent): void {
+    const ghost = this.nameGhost();
+    if (!ghost || this.disabled()) {
       return;
     }
-    this.nameTimer = setTimeout(() => {
-      this.nameTimer = null;
-      const query = this.nameText().trim();
-      if (query === text.trim() && this.searchable()) {
-        this.nameSearch.emit(query);
-      }
-    }, NAME_PAUSE_MS);
+    const input = event.target as HTMLInputElement;
+    const atEnd = input.selectionStart === this.nameText().length && input.selectionEnd === this.nameText().length;
+    const accept = event.key === 'Tab' || (event.key === 'ArrowRight' && atEnd);
+    if (!accept) {
+      return;
+    }
+    event.preventDefault();
+    const next = this.nameText() + ghost;
+    this.nameText.set(next);
+    input.value = next;
+    input.setSelectionRange(next.length, next.length);
+    this.scheduleNameSearch(next);
   }
 
   onAddress(event: Event): void {
@@ -176,6 +196,20 @@ export class SchoolPickerComponent implements OnDestroy {
   addressOf(school: SchoolOption): string {
     const place = [school.postalCode, school.city].filter((part) => !!part).join(' ');
     return [school.street, place].filter((part) => !!part).join(', ');
+  }
+
+  private scheduleNameSearch(text: string): void {
+    this.clearNameTimer();
+    if (text.trim().length < NAME_MIN_LENGTH) {
+      return;
+    }
+    this.nameTimer = setTimeout(() => {
+      this.nameTimer = null;
+      const query = this.nameText().trim();
+      if (query === text.trim() && this.searchable()) {
+        this.nameSearch.emit(query);
+      }
+    }, NAME_PAUSE_MS);
   }
 
   private clearNameTimer(): void {
