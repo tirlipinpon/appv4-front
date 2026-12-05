@@ -12,6 +12,7 @@ import type {
   SchoolNormalizedAddress,
   SchoolOption,
 } from '../../core/api/api-models';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { IMAGE_REQUIRED, PIN_FORMAT, PIN_MISMATCH } from './child-entry';
 import { ParentChildrenPage } from './parent-children.page';
 
@@ -89,6 +90,7 @@ describe('ParentChildrenPage liens', () => {
     http.expectOne(spacesUrl).flush({ roles: ['parent'], teacherRequest: 'none' });
     http.expectOne(accountUrl).flush({ displayName: 'Tony' });
     fixture.detectChanges();
+    TestBed.inject(UnsavedChangesRegistry).markClean();
   });
 
   afterEach(() => {
@@ -459,11 +461,13 @@ describe('ParentChildrenPage liens', () => {
     expect(page.interests()).toEqual([]);
   });
 
-  it('ferme le formulaire sans enregistrer les pastilles', () => {
+  it('ferme le formulaire sans enregistrer les pastilles', async () => {
     page.openForm();
     page.interestDraft.set('dino');
     page.addInterest(enter());
-    page.closeForm();
+    const pending = page.closeForm();
+    TestBed.inject(UnsavedChangesRegistry).leaveWithoutSaving();
+    await pending;
     expect(page.formOpen()).toBeFalse();
     expect(page.interests()).toEqual([]);
     http.expectNone(childrenUrl);

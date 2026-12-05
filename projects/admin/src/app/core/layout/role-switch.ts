@@ -7,6 +7,7 @@ import { ActiveRoleService } from '../auth/active-role.service';
 import { AuthService } from '../auth/auth.service';
 import { landingPath } from '../auth/space-landing';
 import { SpaceRoles, type SpaceRole } from '../auth/space-roles';
+import { UnsavedChangesRegistry } from '../unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 
 interface SpaceTab {
@@ -30,6 +31,7 @@ export class RoleSwitch {
   private readonly roles = inject(ActiveRoleService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
 
   readonly session = this.auth.session;
   readonly loading = signal(false);
@@ -49,11 +51,16 @@ export class RoleSwitch {
   });
 
   open(role: SpaceRole): void {
-    if (this.session().activeRole === role) {
-      void this.router.navigateByUrl(this.home(role));
-      return;
-    }
-    this.switchTo(role);
+    void this.unsaved.confirmLeave().then((allow) => {
+      if (!allow) {
+        return;
+      }
+      if (this.session().activeRole === role) {
+        void this.router.navigateByUrl(this.home(role));
+        return;
+      }
+      this.switchTo(role);
+    });
   }
 
   private switchTo(role: SpaceRole): void {

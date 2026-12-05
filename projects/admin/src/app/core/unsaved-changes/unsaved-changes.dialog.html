@@ -1,0 +1,48 @@
+@if (registry.dialogOpen()) {
+  <div
+    class="backdrop"
+    role="presentation"
+    data-testid="unsaved-backdrop"
+    (click)="registry.stay()"
+  ></div>
+  <div
+    class="dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="unsaved-title"
+    aria-describedby="unsaved-body"
+    data-testid="unsaved-dialog"
+  >
+    @if (registry.label(); as zone) {
+      <div class="zone" data-testid="unsaved-zone">{{ zone }}</div>
+    }
+    <h2 id="unsaved-title">Modifications non enregistrées</h2>
+    <p id="unsaved-body" data-testid="unsaved-label">
+      @if (registry.leaveBlockedBySave()) {
+        Enregistrement en cours. Attendez la fin avant de quitter.
+      } @else {
+        Si tu quittes maintenant, les changements de cette zone seront perdus.
+      }
+    </p>
+    <div class="actions">
+      <button
+        mat-button
+        type="button"
+        data-testid="unsaved-stay"
+        (click)="registry.stay()"
+      >
+        Rester
+      </button>
+      <button
+        mat-stroked-button
+        color="warn"
+        type="button"
+        data-testid="unsaved-leave"
+        [disabled]="registry.leaveBlockedBySave()"
+        (click)="registry.leaveWithoutSaving()"
+      >
+        Quitter sans sauvegarder
+      </button>
+    </div>
+  </div>
+}

@@ -24,6 +24,7 @@ import type {
   UpdateTeacherProfileRequest,
 } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { SchoolCatalogService } from '../../core/api/school-catalog.service';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { SchoolAddressQuery, SchoolPickerComponent } from '../../shared/school-picker/school-picker.component';
@@ -104,6 +105,7 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
   private readonly api = inject(TeacherProfileService);
   private readonly schoolCatalog = inject(SchoolCatalogService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
   private readonly schoolSearchSequences = new Map<number, number>();
   private readonly addressSearchSequences = new Map<number, number>();
   private nextKey = 1;
@@ -207,9 +209,13 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
    * Ferme le formulaire sans enregistrer.
    * Une école nouvelle disparaît. Une école déjà enregistrée retrouve son dernier état.
    */
-  cancelEdit(key: number): void {
+  async cancelEdit(key: number): Promise<void> {
     const block = this.block(key);
     if (!block || this.saving()) {
+      return;
+    }
+    const allow = await this.unsaved.confirmLeave();
+    if (!allow) {
       return;
     }
     this.stopSearch(key);
@@ -447,10 +453,12 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
     this.saved.set(false);
     this.pendingNotice.set(null);
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     this.savingKey.set(key);
     this.api.save(sent).subscribe({
       next: (profile) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.savingKey.set(null);
         const current = key == null ? this.payload() : this.payloadFor(key);
         if (!this.samePayload(sent, current)) {
@@ -461,9 +469,11 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
         this.apply(profile);
         this.restoreDrafts(drafts);
         this.saved.set(true);
+        this.unsaved.markClean();
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.savingKey.set(null);
         this.saved.set(false);
         this.error.set(this.message(err, 'Enregistrement impossible.'));
@@ -601,6 +611,7 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
   private markDirty(): void {
     this.saved.set(false);
     this.pendingNotice.set(null);
+    this.unsaved.markDirty('Écoles');
   }
 
   private clearBlockError(key: number): void {

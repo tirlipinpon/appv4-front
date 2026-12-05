@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PROTOTYPE — ADMIN-96 unsaved guard A/B/C (throwaway)</title>
+    <!--
+      Question: comment prévenir avant de quitter un écran avec des modifications non enregistrées ?
+      3 variantes structurellement différentes (pas seulement la couleur).
+      ?variant=A|B|C — barre flottante + flèches clavier.
+      Aucune persistence. Pas branché sur l'app Angular.
+    -->
+    <style>
+      :root {
+        --bg: #f4f6f9;
+        --card: #fff;
+        --text: #1a2233;
+        --muted: #5c6b82;
+        --outline: #d5dde8;
+        --primary: #2f6fed;
+        --danger: #c0392b;
+        --warn: #b8860b;
+        --font: "Segoe UI", system-ui, sans-serif;
+        --shell: #1e2a3d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        padding-bottom: 5.5rem;
+      }
+      .banner {
+        border: 1px dashed #b8860b;
+        background: #fff8e1;
+        color: #6a4b00;
+        padding: 0.55rem 0.9rem;
+        font-size: 0.9rem;
+      }
+      .shell {
+        background: var(--shell);
+        color: #e8eef8;
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        padding: 0.7rem 1rem;
+        flex-wrap: wrap;
+      }
+      .shell .brand {
+        font-weight: 700;
+      }
+      .shell nav {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+      .shell button,
+      .shell a {
+        background: transparent;
+        border: 1px solid #44536b;
+        color: inherit;
+        border-radius: 8px;
+        padding: 0.35rem 0.7rem;
+        cursor: pointer;
+        text-decoration: none;
+        font: inherit;
+      }
+      .shell .danger {
+        margin-left: auto;
+        border-color: #e07a70;
+        color: #ffc9c3;
+      }
+      .page {
+        max-width: 720px;
+        margin: 1.25rem auto;
+        padding: 0 1rem;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--outline);
+        border-radius: 12px;
+        padding: 1rem 1.1rem;
+      }
+      .card h1 {
+        margin: 0 0 0.35rem;
+        font-size: 1.25rem;
+      }
+      .card p {
+        margin: 0 0 1rem;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      label {
+        display: grid;
+        gap: 0.3rem;
+        margin-bottom: 0.85rem;
+        font-size: 0.9rem;
+      }
+      input,
+      textarea {
+        font: inherit;
+        padding: 0.55rem 0.65rem;
+        border: 1px solid var(--outline);
+        border-radius: 8px;
+      }
+      .actions {
+        display: flex;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+      }
+      .actions button {
+        font: inherit;
+        border-radius: 8px;
+        padding: 0.5rem 0.9rem;
+        border: 1px solid var(--outline);
+        background: #fff;
+        cursor: pointer;
+      }
+      .actions .primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      .state {
+        margin-top: 1rem;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.8rem;
+        background: #eef2f8;
+        border-radius: 8px;
+        padding: 0.65rem 0.75rem;
+        white-space: pre-wrap;
+      }
+      /* overlay shared */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 20, 30, 0.45);
+        display: none;
+        z-index: 40;
+      }
+      .overlay.open {
+        display: block;
+      }
+      /* Variant A — classic centered modal */
+      .a-dialog {
+        position: fixed;
+        left: 50%;
+        top: 42%;
+        transform: translate(-50%, -50%);
+        width: min(420px, calc(100vw - 2rem));
+        background: #fff;
+        border-radius: 14px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+        padding: 1.1rem 1.15rem 1rem;
+        z-index: 50;
+        display: none;
+      }
+      .a-dialog.open {
+        display: block;
+      }
+      .a-dialog h2 {
+        margin: 0 0 0.4rem;
+        font-size: 1.1rem;
+      }
+      .a-dialog .zone {
+        display: inline-block;
+        background: #eef3ff;
+        color: #244aa8;
+        border-radius: 999px;
+        padding: 0.15rem 0.55rem;
+        font-size: 0.8rem;
+        margin-bottom: 0.55rem;
+      }
+      .a-dialog p {
+        margin: 0 0 1rem;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .a-dialog .row {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+      }
+      .a-dialog .row button {
+        font: inherit;
+        border-radius: 8px;
+        padding: 0.5rem 0.85rem;
+        cursor: pointer;
+        border: 1px solid var(--outline);
+        background: #fff;
+      }
+      .a-dialog .leave {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+      /* Variant B — bottom sheet */
+      .b-sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #fff;
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2);
+        padding: 0.75rem 1.1rem 1.25rem;
+        z-index: 50;
+        display: none;
+        transform: translateY(110%);
+        transition: transform 0.2s ease;
+      }
+      .b-sheet.open {
+        display: block;
+        transform: translateY(0);
+      }
+      .b-handle {
+        width: 44px;
+        height: 4px;
+        border-radius: 4px;
+        background: #c9d2e0;
+        margin: 0.15rem auto 0.85rem;
+      }
+      .b-sheet h2 {
+        margin: 0 0 0.25rem;
+        font-size: 1.2rem;
+      }
+      .b-sheet .zone {
+        color: var(--warn);
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+      .b-sheet p {
+        margin: 0 0 1rem;
+        color: var(--muted);
+      }
+      .b-sheet .stack {
+        display: grid;
+        gap: 0.55rem;
+      }
+      .b-sheet .stack button {
+        font: inherit;
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        cursor: pointer;
+        border: 1px solid var(--outline);
+        background: #f7f9fc;
+        text-align: left;
+        font-size: 1rem;
+      }
+      .b-sheet .stack .stay {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+        font-weight: 600;
+      }
+      .b-sheet .stack .leave {
+        color: var(--danger);
+      }
+      /* Variant C — top interrupt banner (no modal box) */
+      .c-banner {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        display: none;
+        background: #2b160f;
+        color: #ffe8df;
+        padding: 0.85rem 1rem;
+        border-bottom: 3px solid #e07a70;
+        gap: 0.75rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .c-banner.open {
+        display: flex;
+      }
+      .c-banner strong {
+        font-size: 1rem;
+      }
+      .c-banner span {
+        opacity: 0.9;
+        font-size: 0.92rem;
+      }
+      .c-banner .btns {
+        margin-left: auto;
+        display: flex;
+        gap: 0.45rem;
+      }
+      .c-banner button {
+        font: inherit;
+        border-radius: 8px;
+        padding: 0.45rem 0.75rem;
+        cursor: pointer;
+        border: 1px solid #e7b0a6;
+        background: transparent;
+        color: inherit;
+      }
+      .c-banner .stay {
+        background: #ffe8df;
+        color: #2b160f;
+        border-color: #ffe8df;
+        font-weight: 600;
+      }
+      body.variant-c .overlay {
+        display: none !important;
+      }
+      /* switcher */
+      .switcher {
+        position: fixed;
+        left: 50%;
+        bottom: 0.85rem;
+        transform: translateX(-50%);
+        z-index: 80;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        background: #111827;
+        color: #f8fafc;
+        border-radius: 999px;
+        padding: 0.4rem 0.55rem;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+        font-size: 0.85rem;
+      }
+      .switcher button {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 999px;
+        border: 0;
+        background: #374151;
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+      }
+      .switcher .label {
+        min-width: 11.5rem;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="banner">
+      PROTOTYPE throwaway ADMIN-96 — 3 façons d’avertir avant de quitter sans sauver. Cliquer
+      « Enfants » ou « Déconnexion » avec le formulaire modifié. Pas de code prod.
+    </div>
+
+    <div id="cBanner" class="c-banner" role="alertdialog" aria-labelledby="cTitle">
+      <div>
+        <strong id="cTitle">Modifications non enregistrées</strong><br />
+        <span>Zone : <em id="cZone">Profil</em> — quitter efface la saisie locale.</span>
+      </div>
+      <div class="btns">
+        <button type="button" class="stay" data-act="stay">Rester</button>
+        <button type="button" data-act="leave">Quitter sans sauvegarder</button>
+      </div>
+    </div>
+
+    <header class="shell">
+      <div class="brand">Admin (faux)</div>
+      <nav>
+        <button type="button" data-nav="profil">Profil</button>
+        <button type="button" data-nav="enfants">Enfants</button>
+        <button type="button" data-nav="matieres">Matières</button>
+      </nav>
+      <button type="button" class="danger" data-nav="logout">Déconnexion</button>
+    </header>
+
+    <main class="page">
+      <section class="card">
+        <h1>Profil parent</h1>
+        <p>
+          Formulaire factice. Modifie un champ → l’écran est « dirty ». Tente de changer de page
+          pour voir l’avertissement de la variante courante.
+        </p>
+        <label>
+          Nom affiché
+          <input id="name" type="text" value="Test Parent" />
+        </label>
+        <label>
+          Note
+          <textarea id="note" rows="3">Brouillon local non enregistré…</textarea>
+        </label>
+        <div class="actions">
+          <button type="button" class="primary" id="save">Enregistrer (fake)</button>
+          <button type="button" id="resetDirty">Marquer propre</button>
+        </div>
+        <div class="state" id="state"></div>
+      </section>
+    </main>
+
+    <div id="overlay" class="overlay"></div>
+
+    <div
+      id="aDialog"
+      class="a-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="aTitle"
+    >
+      <div class="zone" id="aZone">Profil</div>
+      <h2 id="aTitle">Modifications non enregistrées</h2>
+      <p>Si tu quittes maintenant, les changements de cette zone seront perdus.</p>
+      <div class="row">
+        <button type="button" data-act="stay">Rester</button>
+        <button type="button" class="leave" data-act="leave">Quitter sans sauvegarder</button>
+      </div>
+    </div>
+
+    <div id="bSheet" class="b-sheet" role="alertdialog" aria-labelledby="bTitle">
+      <div class="b-handle"></div>
+      <h2 id="bTitle">Tu as des changements non sauvés</h2>
+      <div class="zone" id="bZone">Profil</div>
+      <p>Choisis avant de continuer. Rien n’est envoyé au serveur depuis ce prototype.</p>
+      <div class="stack">
+        <button type="button" class="stay" data-act="stay">Rester sur Profil</button>
+        <button type="button" class="leave" data-act="leave">Quitter sans sauvegarder</button>
+      </div>
+    </div>
+
+    <div class="switcher" aria-label="Sélecteur de variante prototype">
+      <button type="button" id="prev" aria-label="Variante précédente">←</button>
+      <div class="label" id="variantLabel">A</div>
+      <button type="button" id="next" aria-label="Variante suivante">→</button>
+    </div>
+
+    <script>
+      const VARIANTS = {
+        A: "A — Modal centré",
+        B: "B — Feuille bas",
+        C: "C — Bandeau haut",
+      };
+      const keys = Object.keys(VARIANTS);
+
+      let dirty = false;
+      let pendingNav = null;
+      let variant = new URLSearchParams(location.search).get("variant") || "A";
+      if (!VARIANTS[variant]) variant = "A";
+
+      const nameEl = document.getElementById("name");
+      const noteEl = document.getElementById("note");
+      const stateEl = document.getElementById("state");
+      const overlay = document.getElementById("overlay");
+      const aDialog = document.getElementById("aDialog");
+      const bSheet = document.getElementById("bSheet");
+      const cBanner = document.getElementById("cBanner");
+      const label = document.getElementById("variantLabel");
+
+      const initial = { name: nameEl.value, note: noteEl.value };
+
+      function setVariant(v) {
+        variant = v;
+        const url = new URL(location.href);
+        url.searchParams.set("variant", v);
+        history.replaceState(null, "", url);
+        label.textContent = VARIANTS[v];
+        document.body.classList.toggle("variant-c", v === "C");
+        closeGuard(false);
+        renderState();
+      }
+
+      function markDirty() {
+        dirty =
+          nameEl.value !== initial.name || noteEl.value !== initial.note;
+        renderState();
+      }
+
+      function markClean() {
+        initial.name = nameEl.value;
+        initial.note = noteEl.value;
+        dirty = false;
+        renderState();
+      }
+
+      function renderState() {
+        stateEl.textContent = JSON.stringify(
+          {
+            variant,
+            dirty,
+            zone: "Profil",
+            pendingNav,
+            name: nameEl.value,
+            note: noteEl.value.slice(0, 40),
+          },
+          null,
+          2
+        );
+      }
+
+      function openGuard(nav) {
+        pendingNav = nav;
+        document.getElementById("aZone").textContent = "Profil";
+        document.getElementById("bZone").textContent = "Profil";
+        document.getElementById("cZone").textContent = "Profil";
+        closeGuard(false);
+        if (variant === "A") {
+          overlay.classList.add("open");
+          aDialog.classList.add("open");
+        } else if (variant === "B") {
+          overlay.classList.add("open");
+          bSheet.classList.add("open");
+        } else {
+          cBanner.classList.add("open");
+        }
+        renderState();
+      }
+
+      function closeGuard(clearPending) {
+        overlay.classList.remove("open");
+        aDialog.classList.remove("open");
+        bSheet.classList.remove("open");
+        cBanner.classList.remove("open");
+        if (clearPending) pendingNav = null;
+      }
+
+      function finishLeave() {
+        const nav = pendingNav;
+        closeGuard(true);
+        dirty = false;
+        if (nav === "logout") {
+          alert("Fake logout → /login (prototype)");
+        } else {
+          alert("Fake navigation → " + nav + " (prototype, page non construite)");
+        }
+        renderState();
+      }
+
+      function tryNav(nav) {
+        if (!dirty) {
+          pendingNav = nav;
+          finishLeave();
+          return;
+        }
+        openGuard(nav);
+      }
+
+      nameEl.addEventListener("input", markDirty);
+      noteEl.addEventListener("input", markDirty);
+      document.getElementById("save").addEventListener("click", () => {
+        markClean();
+        alert("Fake save OK — dirty cleared");
+      });
+      document.getElementById("resetDirty").addEventListener("click", markClean);
+
+      document.querySelectorAll("[data-nav]").forEach((btn) => {
+        btn.addEventListener("click", () => tryNav(btn.getAttribute("data-nav")));
+      });
+
+      document.querySelectorAll("[data-act]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const act = btn.getAttribute("data-act");
+          if (act === "stay") {
+            closeGuard(true);
+            renderState();
+          } else if (act === "leave") {
+            finishLeave();
+          }
+        });
+      });
+
+      overlay.addEventListener("click", () => {
+        /* stay — click outside does not discard */
+        closeGuard(true);
+        renderState();
+      });
+
+      document.getElementById("prev").addEventListener("click", () => {
+        const i = keys.indexOf(variant);
+        setVariant(keys[(i - 1 + keys.length) % keys.length]);
+      });
+      document.getElementById("next").addEventListener("click", () => {
+        const i = keys.indexOf(variant);
+        setVariant(keys[(i + 1) % keys.length]);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || e.target.isContentEditable) return;
+        if (e.key === "ArrowLeft") {
+          document.getElementById("prev").click();
+        } else if (e.key === "ArrowRight") {
+          document.getElementById("next").click();
+        }
+      });
+
+      setVariant(variant);
+      markDirty();
+    </script>
+  </body>
+</html>

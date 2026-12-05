@@ -13,6 +13,7 @@ import type {
   UsageLineResponse,
 } from '../../../core/api/api-models';
 import { SpaceHeader } from '../../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../../core/unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../../shared/http-error-message/http-error-message';
 import { AiConnectionsService } from './data-access/ai-connections.service';
 import { AiRoutesService } from './data-access/ai-routes.service';
@@ -31,6 +32,7 @@ import { AiRoutesService } from './data-access/ai-routes.service';
 export class IaPage implements OnInit {
   private readonly api = inject(AiConnectionsService);
   private readonly routesApi = inject(AiRoutesService);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
 
   readonly connections = signal<ConnexionResponse[]>([]);
   readonly catalogs = signal<LectureResponse[]>([]);
@@ -115,6 +117,7 @@ export class IaPage implements OnInit {
     this.providerQuery.set(item.name ?? item.code ?? '');
     this.model.set('');
     this.modelQuery.set('');
+    this.unsaved.markDirty('IA — connexion');
   }
 
   typeModel(value: string): void {
@@ -122,15 +125,42 @@ export class IaPage implements OnInit {
     const selected = this.providers().find((item) => item.code === this.provider());
     const match = (selected?.models ?? []).find((item) => this.sameText(item.name, value) || this.sameText(item.id, value));
     this.model.set(match?.id ?? value);
+    this.unsaved.markDirty('IA — connexion');
   }
 
   pickModel(item: ModeleResponse): void {
     this.model.set(item.id ?? '');
     this.modelQuery.set(item.name ?? item.id ?? '');
+    this.unsaved.markDirty('IA — connexion');
+  }
+
+  onApiKeyInput(event: Event): void {
+    this.apiKey.set(this.inputValue(event));
+    this.unsaved.markDirty('IA — connexion');
+  }
+
+  onBesoinLabelInput(event: Event): void {
+    this.besoinLabel.set(this.inputValue(event));
+    this.unsaved.markDirty('IA — besoin');
+  }
+
+  onBesoinCodeInput(event: Event): void {
+    this.besoinCode.set(this.inputValue(event));
+    this.unsaved.markDirty('IA — besoin');
+  }
+
+  onBesoinConnectionChange(event: Event): void {
+    this.besoinConnection.set(this.selectValue(event));
+    this.unsaved.markDirty('IA — besoin');
+  }
+
+  onKeyEditInput(): void {
+    this.unsaved.markDirty('IA — connexion');
   }
 
   createBesoin(): void {
     this.error.set(null);
+    this.unsaved.setSaving(true);
     const chosen = this.connectionById(this.besoinConnection());
     this.routesApi
       .create({
@@ -141,6 +171,8 @@ export class IaPage implements OnInit {
       })
       .subscribe({
         next: () => {
+          this.unsaved.setSaving(false);
+          this.unsaved.markClean();
           this.besoinCode.set('');
           this.besoinLabel.set('');
           this.besoinConnection.set('');
@@ -148,6 +180,7 @@ export class IaPage implements OnInit {
           this.loadChanges();
         },
         error: (err: HttpErrorResponse) => {
+          this.unsaved.setSaving(false);
           this.error.set(httpErrorMessage(err, "Le besoin n'a pas pu être enregistré."));
           this.loadRoutes();
         },
@@ -165,12 +198,16 @@ export class IaPage implements OnInit {
     }
     const chosen = this.connectionById(this.shownConnection(route));
     this.error.set(null);
+    this.unsaved.setSaving(true);
     this.routesApi.change(route.code, chosen?.provider ?? '', chosen?.model ?? '').subscribe({
       next: () => {
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
         this.loadRoutes();
         this.loadChanges();
       },
       error: (err: HttpErrorResponse) => {
+        this.unsaved.setSaving(false);
         this.error.set(httpErrorMessage(err, "Le modèle n'a pas pu être changé."));
         this.loadRoutes();
       },
@@ -199,6 +236,7 @@ export class IaPage implements OnInit {
     const code = route.code ?? '';
     const value = this.textValue(event);
     this.consigneDraft.update((current) => ({ ...current, [code]: value }));
+    this.unsaved.markDirty('IA — consigne');
   }
 
   saveConsigne(route: RouteResponse): void {
@@ -207,12 +245,16 @@ export class IaPage implements OnInit {
       return;
     }
     this.error.set(null);
+    this.unsaved.setSaving(true);
     this.routesApi.consigne(code, this.shownConsigne(route)).subscribe({
       next: () => {
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
         this.forgetConsigneDraft(code);
         this.loadRoutes();
       },
       error: (err: HttpErrorResponse) => {
+        this.unsaved.setSaving(false);
         this.forgetConsigneDraft(code);
         this.error.set(httpErrorMessage(err, "La consigne n'a pas pu être enregistrée."));
         this.loadRoutes();
@@ -240,6 +282,7 @@ export class IaPage implements OnInit {
   pickRouteConnection(route: RouteResponse, event: Event): void {
     const code = route.code ?? '';
     this.routeConnectionDraft.update((current) => ({ ...current, [code]: this.selectValue(event) }));
+    this.unsaved.markDirty('IA — connexion');
   }
 
   private matchedConnection(route: RouteResponse): string {
@@ -265,6 +308,7 @@ export class IaPage implements OnInit {
 
   create(): void {
     this.error.set(null);
+    this.unsaved.setSaving(true);
     this.api
       .create({
         provider: this.provider(),
@@ -273,10 +317,13 @@ export class IaPage implements OnInit {
       })
       .subscribe({
         next: () => {
+          this.unsaved.setSaving(false);
+          this.unsaved.markClean();
           this.apiKey.set('');
           this.reload();
         },
         error: (err: HttpErrorResponse) => {
+          this.unsaved.setSaving(false);
           this.error.set(httpErrorMessage(err, "La connexion n'a pas pu être enregistrée."));
         },
       });
@@ -312,14 +359,18 @@ export class IaPage implements OnInit {
     const apiKey = String(new FormData(form).get('apiKey') ?? '');
     const id = connection.id;
     this.error.set(null);
+    this.unsaved.setSaving(true);
     this.api.replaceKey(id, apiKey).subscribe({
       next: () => {
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
         form.reset();
         this.clearTrial(id);
         this.reload();
         this.loadRoutes();
       },
       error: (err: HttpErrorResponse) => {
+        this.unsaved.setSaving(false);
         this.error.set(httpErrorMessage(err, "La clé n'a pas pu être remplacée."));
       },
     });
@@ -385,6 +436,7 @@ export class IaPage implements OnInit {
       this.modelQuery.set('');
     }
     this.provider.set(match?.code ?? value);
+    this.unsaved.markDirty('IA — connexion');
   }
 
   private providerChosen(query: string): boolean {

@@ -80,6 +80,7 @@ describe('SpaceHeader', () => {
 
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('.logout');
     button.click();
+    await Promise.resolve();
 
     expect(auth.logout).toHaveBeenCalled();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/login');

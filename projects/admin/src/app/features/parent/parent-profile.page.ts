@@ -13,6 +13,7 @@ import type {
 } from '../../core/api/api-models';
 import { ConnectedAccountService } from '../../core/auth/connected-account.service';
 import { SpaceHeader } from '../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import {
   PROFILE_PENDING_EDIT,
@@ -34,6 +35,7 @@ import { ParentProfileService } from './data-access/parent-profile.service';
 export class ParentProfilePage implements OnInit {
   private readonly api = inject(ParentProfileService);
   private readonly account = inject(ConnectedAccountService);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
 
   readonly email = signal('');
   readonly displayName = signal('');
@@ -101,9 +103,11 @@ export class ParentProfilePage implements OnInit {
     this.saved.set(false);
     this.pendingNotice.set(null);
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     this.api.save(sent).subscribe({
       next: (profile) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.remember(profile, bannerEpoch);
         if (!this.samePayload(sent, this.payload())) {
           this.saved.set(false);
@@ -112,9 +116,11 @@ export class ParentProfilePage implements OnInit {
         }
         this.apply(profile);
         this.saved.set(true);
+        this.unsaved.markClean();
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.saved.set(false);
         this.error.set(httpErrorMessage(err, 'Enregistrement impossible.'));
       },
@@ -137,6 +143,7 @@ export class ParentProfilePage implements OnInit {
   private markDirty(): void {
     this.saved.set(false);
     this.pendingNotice.set(null);
+    this.unsaved.markDirty('Profil');
   }
 
   private remember(profile: ParentProfileResponse, bannerEpoch: number): void {
