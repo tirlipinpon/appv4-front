@@ -27,6 +27,9 @@ import {
 } from '@appv4/ui';
 
 import type { TeacherSubjectFollowersResponse } from '../../../core/api/api-models';
+import { resolveShape } from '../../../core/screen-preferences/screen-preferences';
+import { ScreenPreferencesService } from '../../../core/screen-preferences/screen-preferences.service';
+import { UnsavedChangesRegistry } from '../../../core/unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../../shared/http-error-message/http-error-message';
 import { TeacherQuestionsService } from '../data-access/teacher-questions.service';
 import { ClickZoneEditorComponent } from './click-zone-editor.component';
@@ -131,7 +134,9 @@ interface FormChoice {
 })
 export class SubjectQuestionsComponent implements OnInit {
   private readonly api = inject(TeacherQuestionsService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
   private loadSeq = 0;
   private imageLoad?: Subscription;
 
@@ -261,7 +266,7 @@ export class SubjectQuestionsComponent implements OnInit {
           this.gamificationLevels.set(levels);
           this.catalogDefaults = copyDraft(defaults);
           if (this.editingId() == null && this.gamification() == null) {
-            this.gamification.set(copyDraft(defaults));
+            this.gamification.set(copyDraft(this.preferredNewGamification(defaults)));
           }
         },
         error: (err: HttpErrorResponse) => {
@@ -291,7 +296,16 @@ export class SubjectQuestionsComponent implements OnInit {
           });
           this.forms.set(forms);
           this.formsLoading.set(false);
-          if (forms.length === 1) {
+          if (this.editingId() != null) {
+            return;
+          }
+          const remembered = resolveShape(
+            this.screenPrefs.teacherShape(),
+            forms.map((form) => form.code),
+          );
+          if (remembered) {
+            this.selectedCode.set(remembered);
+          } else if (forms.length === 1) {
             this.selectedCode.set(forms[0].code);
           }
         },
@@ -313,9 +327,10 @@ export class SubjectQuestionsComponent implements OnInit {
 
   selectForm(code: string): void {
     if (this.editingId() != null && code !== this.selectedCode()) {
-      this.cancelEdit();
+      void this.cancelEdit();
     }
     this.selectedCode.set(code);
+    this.screenPrefs.setTeacherShape(code);
     this.simonChecked.set(false);
     this.error.set(null);
   }
@@ -325,10 +340,12 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setPrompt(value: string): void {
+    this.markEditorDirty();
     this.prompt.set(value);
   }
 
   setExpectedAnswer(value: string): void {
+    this.markEditorDirty();
     this.expectedAnswer.set(value);
   }
 
@@ -365,6 +382,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setBoardMode(mode: PuzzleBoardMode): void {
+    this.markEditorDirty();
     const previous = this.boardMode();
     this.boardMode.set(mode);
     if (mode !== PUZZLE_BOARD_MODE.FOND) {
@@ -378,6 +396,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setBoardImage(dataUrl: string): void {
+    this.markEditorDirty();
     const replaced = this.boardImage() !== dataUrl;
     this.boardImage.set(dataUrl);
     this.boardMode.set(PUZZLE_BOARD_MODE.FOND);
@@ -392,41 +411,50 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setClickImage(dataUrl: string): void {
+    this.markEditorDirty();
     this.clickImage.set(dataUrl);
     this.error.set(null);
   }
 
   setClickImageError(message: string): void {
+    this.markEditorDirty();
     this.error.set(message);
   }
 
   setRequireAllCorrect(value: boolean): void {
+    this.markEditorDirty();
     this.requireAllCorrect.set(value);
   }
 
   setClicksOrdered(value: boolean): void {
+    this.markEditorDirty();
     this.clicksOrdered.set(value);
   }
 
   setTimelineEnabled(value: boolean): void {
+    this.markEditorDirty();
     this.timelineEnabled.set(value);
   }
 
   setPuzzleMagnet(value: number): void {
+    this.markEditorDirty();
     this.puzzleMagnet.set(value);
   }
 
   setClickZones(zones: ClickZone[]): void {
+    this.markEditorDirty();
     this.clickZones.set(zones);
   }
 
   setChoiceLabel(index: number, value: string): void {
+    this.markEditorDirty();
     this.choices.update((rows) =>
       rows.map((row, i) => (i === index ? { label: value, correct: row.correct } : row)),
     );
   }
 
   setChoiceFace(index: number, face: 'text' | 'image'): void {
+    this.markEditorDirty();
     this.choices.update((rows) =>
       rows.map((row, i) =>
         i === index
@@ -439,6 +467,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onChoiceImagePending(index: number): void {
+    this.markEditorDirty();
     this.choices.update((rows) =>
       rows.map((row, i) =>
         i === index ? { label: '', correct: row.correct, hasImage: true, imageDataUrl: '' } : row,
@@ -447,6 +476,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onChoiceImageReady(index: number, dataUrl: string): void {
+    this.markEditorDirty();
     this.choices.update((rows) =>
       rows.map((row, i) =>
         i === index ? { label: '', correct: row.correct, hasImage: true, imageDataUrl: dataUrl } : row,
@@ -455,6 +485,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onChoiceImageFailed(index: number, message: string): void {
+    this.markEditorDirty();
     this.choices.update((rows) =>
       rows.map((row, i) => (i === index ? { label: '', correct: row.correct, hasImage: true } : row)),
     );
@@ -462,18 +493,22 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setChoiceCorrect(index: number, correct: boolean): void {
+    this.markEditorDirty();
     this.choices.update((rows) => rows.map((row, i) => (i === index ? { ...row, correct } : row)));
   }
 
   addChoice(): void {
+    this.markEditorDirty();
     this.choices.update((rows) => [...rows, { label: '', correct: false }]);
   }
 
   removeChoice(index: number): void {
+    this.markEditorDirty();
     this.choices.update((rows) => rows.filter((_, i) => i !== index));
   }
 
   setPairSide(index: number, side: 'questionSide' | 'answerSide', value: string): void {
+    this.markEditorDirty();
     this.pairs.update((rows) =>
       rows.map((row, i) => {
         if (i !== index) {
@@ -494,6 +529,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setPairFace(index: number, side: 'question' | 'answer', face: 'text' | 'image'): void {
+    this.markEditorDirty();
     this.pairs.update((rows) =>
       rows.map((row, i) => {
         if (i !== index) {
@@ -514,33 +550,40 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onPairImagePending(index: number, side: 'question' | 'answer'): void {
+    this.markEditorDirty();
     this.patchPairImage(index, side, '');
   }
 
   onPairImageReady(index: number, side: 'question' | 'answer', dataUrl: string): void {
+    this.markEditorDirty();
     this.patchPairImage(index, side, dataUrl);
   }
 
   onPairImageFailed(index: number, side: 'question' | 'answer', message: string): void {
+    this.markEditorDirty();
     this.setPairFace(index, side, 'image');
     this.error.set(message);
   }
 
   addPair(): void {
+    this.markEditorDirty();
     this.pairs.update((rows) => [...rows, { questionSide: '', answerSide: '' }]);
   }
 
   removePair(index: number): void {
+    this.markEditorDirty();
     this.pairs.update((rows) => rows.filter((_, i) => i !== index));
   }
 
   setItemLabel(index: number, value: string): void {
+    this.markEditorDirty();
     this.items.update((rows) =>
       rows.map((row, i) => (i === index ? { label: value, axisLabel: row.axisLabel } : row)),
     );
   }
 
   setItemFace(index: number, face: 'text' | 'image'): void {
+    this.markEditorDirty();
     this.items.update((rows) =>
       rows.map((row, i) =>
         i === index
@@ -553,6 +596,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onItemImagePending(index: number): void {
+    this.markEditorDirty();
     this.items.update((rows) =>
       rows.map((row, i) =>
         i === index ? { label: '', axisLabel: row.axisLabel, hasImage: true, imageDataUrl: '' } : row,
@@ -561,6 +605,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onItemImageReady(index: number, dataUrl: string): void {
+    this.markEditorDirty();
     this.items.update((rows) =>
       rows.map((row, i) =>
         i === index ? { label: '', axisLabel: row.axisLabel, hasImage: true, imageDataUrl: dataUrl } : row,
@@ -569,15 +614,18 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onItemImageFailed(index: number, message: string): void {
+    this.markEditorDirty();
     this.setItemFace(index, 'image');
     this.error.set(message);
   }
 
   setItemAxisLabel(index: number, value: string): void {
+    this.markEditorDirty();
     this.items.update((rows) => rows.map((row, i) => (i === index ? { ...row, axisLabel: value } : row)));
   }
 
   moveItem(index: number, delta: -1 | 1): void {
+    this.markEditorDirty();
     this.items.update((rows) => {
       const target = index + delta;
       if (target < 0 || target >= rows.length) {
@@ -591,20 +639,24 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   addItem(): void {
+    this.markEditorDirty();
     this.items.update((rows) => [...rows, { label: '', axisLabel: '' }]);
   }
 
   removeItem(index: number): void {
+    this.markEditorDirty();
     this.items.update((rows) => rows.filter((_, i) => i !== index));
   }
 
   setStatementLabel(index: number, value: string): void {
+    this.markEditorDirty();
     this.statements.update((rows) =>
       rows.map((row, i) => (i === index ? { label: value, truthful: row.truthful } : row)),
     );
   }
 
   setStatementFace(index: number, face: 'text' | 'image'): void {
+    this.markEditorDirty();
     this.statements.update((rows) =>
       rows.map((row, i) =>
         i === index
@@ -617,6 +669,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onStatementImagePending(index: number): void {
+    this.markEditorDirty();
     this.statements.update((rows) =>
       rows.map((row, i) =>
         i === index ? { label: '', truthful: row.truthful, hasImage: true, imageDataUrl: '' } : row,
@@ -625,6 +678,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onStatementImageReady(index: number, dataUrl: string): void {
+    this.markEditorDirty();
     this.statements.update((rows) =>
       rows.map((row, i) =>
         i === index ? { label: '', truthful: row.truthful, hasImage: true, imageDataUrl: dataUrl } : row,
@@ -633,25 +687,30 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onStatementImageFailed(index: number, message: string): void {
+    this.markEditorDirty();
     this.setStatementFace(index, 'image');
     this.error.set(message);
   }
 
   setStatementSide(index: number, truthful: boolean): void {
+    this.markEditorDirty();
     this.statements.update((rows) =>
       rows.map((row, i) => (i === index ? { ...row, truthful: row.truthful === truthful ? null : truthful } : row)),
     );
   }
 
   addStatement(): void {
+    this.markEditorDirty();
     this.statements.update((rows) => [...rows, { label: '', truthful: null }]);
   }
 
   removeStatement(index: number): void {
+    this.markEditorDirty();
     this.statements.update((rows) => rows.filter((_, i) => i !== index));
   }
 
   setLinkSide(index: number, side: 'leftLabel' | 'rightLabel', value: string): void {
+    this.markEditorDirty();
     this.links.update((rows) =>
       rows.map((row, i) => {
         if (i !== index) {
@@ -672,6 +731,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setLinkFace(index: number, side: 'left' | 'right', face: 'text' | 'image'): void {
+    this.markEditorDirty();
     this.links.update((rows) =>
       rows.map((row, i) => {
         if (i !== index) {
@@ -692,35 +752,43 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onLinkImagePending(index: number, side: 'left' | 'right'): void {
+    this.markEditorDirty();
     this.patchLinkImage(index, side, '');
   }
 
   onLinkImageReady(index: number, side: 'left' | 'right', dataUrl: string): void {
+    this.markEditorDirty();
     this.patchLinkImage(index, side, dataUrl);
   }
 
   onLinkImageFailed(index: number, side: 'left' | 'right', message: string): void {
+    this.markEditorDirty();
     this.setLinkFace(index, side, 'image');
     this.error.set(message);
   }
 
   addLink(): void {
+    this.markEditorDirty();
     this.links.update((rows) => [...rows, { leftLabel: '', rightLabel: '' }]);
   }
 
   removeLink(index: number): void {
+    this.markEditorDirty();
     this.links.update((rows) => rows.filter((_, i) => i !== index));
   }
 
   setColumnLabel(index: number, value: string): void {
+    this.markEditorDirty();
     this.columns.update((rows) => rows.map((row, i) => (i === index ? { label: value } : row)));
   }
 
   addColumn(): void {
+    this.markEditorDirty();
     this.columns.update((rows) => [...rows, { label: '' }]);
   }
 
   removeColumn(index: number): void {
+    this.markEditorDirty();
     this.columns.update((rows) => rows.filter((_, i) => i !== index));
     this.cards.update((rows) =>
       rows
@@ -732,12 +800,14 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setCardLabel(index: number, value: string): void {
+    this.markEditorDirty();
     this.cards.update((rows) =>
       rows.map((row, i) => (i === index ? { label: value, columnIndex: row.columnIndex } : row)),
     );
   }
 
   setCardFace(index: number, face: 'text' | 'image'): void {
+    this.markEditorDirty();
     this.cards.update((rows) =>
       rows.map((row, i) =>
         i === index
@@ -750,6 +820,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onCardImagePending(index: number): void {
+    this.markEditorDirty();
     this.cards.update((rows) =>
       rows.map((row, i) =>
         i === index ? { label: '', columnIndex: row.columnIndex, hasImage: true, imageDataUrl: '' } : row,
@@ -758,6 +829,7 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onCardImageReady(index: number, dataUrl: string): void {
+    this.markEditorDirty();
     this.cards.update((rows) =>
       rows.map((row, i) =>
         i === index ? { label: '', columnIndex: row.columnIndex, hasImage: true, imageDataUrl: dataUrl } : row,
@@ -766,25 +838,30 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   onCardImageFailed(index: number, message: string): void {
+    this.markEditorDirty();
     this.setCardFace(index, 'image');
     this.error.set(message);
   }
 
   setCardColumn(index: number, columnIndex: number): void {
+    this.markEditorDirty();
     this.cards.update((rows) =>
       rows.map((row, i) => (i === index ? { ...row, columnIndex } : row)),
     );
   }
 
   addCard(): void {
+    this.markEditorDirty();
     this.cards.update((rows) => [...rows, { label: '', columnIndex: 0 }]);
   }
 
   removeCard(index: number): void {
+    this.markEditorDirty();
     this.cards.update((rows) => rows.filter((_, i) => i !== index));
   }
 
   setSentence(value: string): void {
+    this.markEditorDirty();
     this.sentence.set(value);
     const holes = holeCount(value);
     this.answers.update((rows) => {
@@ -797,37 +874,45 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setAnswer(index: number, value: string): void {
+    this.markEditorDirty();
     this.answers.update((rows) => rows.map((row, i) => (i === index ? { label: value } : row)));
   }
 
   removeAnswer(index: number): void {
+    this.markEditorDirty();
     this.sentence.set(withoutHole(this.sentence(), index));
     this.answers.update((rows) => rows.filter((_, i) => i !== index));
   }
 
   setDecoy(index: number, value: string): void {
+    this.markEditorDirty();
     this.decoys.update((rows) => rows.map((row, i) => (i === index ? { label: value } : row)));
   }
 
   addDecoy(): void {
+    this.markEditorDirty();
     this.decoys.update((rows) => [...rows, { label: '' }]);
   }
 
   removeDecoy(index: number): void {
+    this.markEditorDirty();
     this.decoys.update((rows) => rows.filter((_, i) => i !== index));
   }
 
   setSimonType(type: SimonElementType): void {
+    this.markEditorDirty();
     this.simonType.set(type);
   }
 
   setSimonElementLabel(index: number, value: string): void {
+    this.markEditorDirty();
     this.simonElements.update((rows) =>
       rows.map((row, i) => (i === index ? { label: value, color: '' } : row)),
     );
   }
 
   setSimonElementFace(index: number, face: 'text' | 'image' | 'color'): void {
+    this.markEditorDirty();
     this.simonElements.update((rows) =>
       rows.map((row, i) => {
         if (i !== index) {
@@ -845,24 +930,28 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setSimonElementColor(index: number, value: string): void {
+    this.markEditorDirty();
     this.simonElements.update((rows) =>
       rows.map((row, i) => (i === index ? { label: '', color: value } : row)),
     );
   }
 
   onSimonImagePending(index: number): void {
+    this.markEditorDirty();
     this.simonElements.update((rows) =>
       rows.map((row, i) => (i === index ? { label: '', color: '', hasImage: true, imageDataUrl: '' } : row)),
     );
   }
 
   onSimonImageReady(index: number, dataUrl: string): void {
+    this.markEditorDirty();
     this.simonElements.update((rows) =>
       rows.map((row, i) => (i === index ? { label: '', color: '', hasImage: true, imageDataUrl: dataUrl } : row)),
     );
   }
 
   onSimonImageFailed(index: number, message: string): void {
+    this.markEditorDirty();
     this.setSimonElementFace(index, 'image');
     this.error.set(message);
   }
@@ -995,11 +1084,13 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   addSimonElement(): void {
+    this.markEditorDirty();
     this.simonElements.update((rows) => [...rows, { label: '', color: '' }]);
   }
 
   /** Les pas désignent une position : ceux de l'élément partent, les suivants reculent d'un cran. */
   removeSimonElement(index: number): void {
+    this.markEditorDirty();
     this.simonElements.update((rows) => rows.filter((_, i) => i !== index));
     this.simonSequence.update((steps) =>
       steps.filter((step) => step !== index).map((step) => (step > index ? step - 1 : step)),
@@ -1007,10 +1098,12 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   addSimonStep(index: number): void {
+    this.markEditorDirty();
     this.simonSequence.update((steps) => [...steps, index]);
   }
 
   removeSimonStep(position: number): void {
+    this.markEditorDirty();
     this.simonSequence.update((steps) => steps.filter((_, i) => i !== position));
   }
 
@@ -1093,46 +1186,51 @@ export class SubjectQuestionsComponent implements OnInit {
   }
 
   setAttempts(raw: string): void {
+    this.markEditorDirty();
     const game = this.gamification();
     const attempts = Number(raw);
     if (!game || !Number.isInteger(attempts)) {
       return;
     }
-    this.gamification.set(withAttempts(game, attempts, this.gamificationLevels()));
+    this.applyGamificationDraft(withAttempts(game, attempts, this.gamificationLevels()));
   }
 
   setDifficultyIndex(raw: string): void {
+    this.markEditorDirty();
     const game = this.gamification();
     const index = Number(raw);
     const level = this.gamificationLevels()[index];
     if (!game || !level) {
       return;
     }
-    this.gamification.set(withDifficulty(game, level));
+    this.applyGamificationDraft(withDifficulty(game, level));
   }
 
   setCustomize(enabled: boolean): void {
+    this.markEditorDirty();
     const game = this.gamification();
     if (!game) {
       return;
     }
-    this.gamification.set(withCustomize(game, enabled, this.gamificationLevels()));
+    this.applyGamificationDraft(withCustomize(game, enabled, this.gamificationLevels()));
   }
 
   setGamificationPoint(index: number, raw: string): void {
+    this.markEditorDirty();
     const game = this.gamification();
     if (!game) {
       return;
     }
-    this.gamification.set(withPoint(game, index, raw));
+    this.applyGamificationDraft(withPoint(game, index, raw));
   }
 
   setGamificationDisabled(disabled: boolean): void {
+    this.markEditorDirty();
     const game = this.gamification();
     if (!game) {
       return;
     }
-    this.gamification.set(withDisabled(game, disabled));
+    this.applyGamificationDraft(withDisabled(game, disabled));
   }
 
   toggleSelected(id: number, checked: boolean): void {
@@ -1234,7 +1332,7 @@ export class SubjectQuestionsComponent implements OnInit {
           this.saving.set(false);
           this.cancelDelete();
           if (editing != null && removed.has(editing)) {
-            this.cancelEdit();
+            void this.cancelEdit();
           }
           if (removed.size > 1) {
             this.notice.set('Questions supprimées.');
@@ -1286,7 +1384,16 @@ export class SubjectQuestionsComponent implements OnInit {
     });
   }
 
-  cancelEdit(): void {
+  async cancelEdit(): Promise<void> {
+    const allow = await this.unsaved.confirmLeave();
+    if (!allow) {
+      return;
+    }
+    this.discardEditor();
+  }
+
+  private discardEditor(): void {
+    this.unsaved.markClean();
     this.cancelImageLoad();
     this.editingId.set(null);
     this.prompt.set('');
@@ -1313,11 +1420,31 @@ export class SubjectQuestionsComponent implements OnInit {
     this.simonElements.set(emptySimonElements());
     this.simonSequence.set([]);
     this.simonChecked.set(false);
-    this.gamification.set(this.catalogDefaults ? copyDraft(this.catalogDefaults) : null);
+    const defaults = this.catalogDefaults;
+    this.gamification.set(defaults ? copyDraft(this.preferredNewGamification(defaults)) : null);
+    const rememberedShape = resolveShape(
+      this.screenPrefs.teacherShape(),
+      this.forms().map((form) => form.code),
+    );
+    if (rememberedShape) {
+      this.selectedCode.set(rememberedShape);
+    }
     this.error.set(null);
   }
 
+  private applyGamificationDraft(draft: GamificationDraft): void {
+    this.gamification.set(draft);
+    this.screenPrefs.setTeacherGamification(copyDraft(draft));
+  }
+
+  /** Prefs locales pour une nouvelle question ; sinon barème catalogue API. */
+  private preferredNewGamification(defaults: GamificationDraft): GamificationDraft {
+    const stored = this.screenPrefs.teacherGamification();
+    return stored ?? defaults;
+  }
+
   save(): void {
+    this.markEditorDirty();
     const code = this.selectedCode();
     const editingId = this.editingId();
     if (!isKnownFormCode(code) || this.saving() || this.imagesLoading()) {
@@ -1383,6 +1510,7 @@ export class SubjectQuestionsComponent implements OnInit {
       return;
     }
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     this.error.set(null);
     const request =
       editingId == null
@@ -1391,6 +1519,8 @@ export class SubjectQuestionsComponent implements OnInit {
     request.subscribe({
       next: (saved) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
         let row: SavedQuestion;
         try {
           row = requireSavedQuestion(saved);
@@ -1409,10 +1539,11 @@ export class SubjectQuestionsComponent implements OnInit {
           this.notice.set('Question enregistrée. Consulte la dernière page pour la retrouver.');
           this.loadQuestions();
         }
-        this.cancelEdit();
+        this.discardEditor();
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.error.set(httpErrorMessage(err, 'Enregistrement impossible.'));
       },
     });
@@ -1423,7 +1554,7 @@ export class SubjectQuestionsComponent implements OnInit {
     if (cursor === null || this.saving() || this.pendingIds().length) return;
     this.pageCursors.update((pages) => [...pages, cursor]);
     this.selectedIds.set([]);
-    this.cancelEdit();
+    void this.cancelEdit();
     this.loadQuestions();
   }
 
@@ -1431,8 +1562,17 @@ export class SubjectQuestionsComponent implements OnInit {
     if (this.pageCursors().length <= 1 || this.saving() || this.pendingIds().length) return;
     this.pageCursors.update((pages) => pages.slice(0, -1));
     this.selectedIds.set([]);
-    this.cancelEdit();
+    void this.cancelEdit();
     this.loadQuestions();
+  }
+
+  private editorLabel(): string {
+    const name = this.subjectName.trim();
+    return name ? `Questions — ${name}` : 'Questions';
+  }
+
+  private markEditorDirty(): void {
+    this.unsaved.markDirty(this.editorLabel());
   }
 
   private loadQuestions(): void {

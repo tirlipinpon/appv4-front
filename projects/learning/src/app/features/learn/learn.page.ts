@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SearchFieldComponent } from '@appv4/ui';
 
 import { apiErrorMessage } from '../../core/auth/child-auth.service';
 import { knownSubjectIcon, subjectCardTint, subjectIconSrc } from '../../shared/subject-icons/subject-icons';
@@ -9,10 +10,11 @@ import { ChildSubjectsService } from './data-access/child-subjects.service';
 /**
  * Grille des matières de l'enfant (LEARN-29).
  * Affiche uniquement ce que GET /api/ext/subjects renvoie.
+ * Champ loupe / reset : module UI commun (LEARN-79).
  */
 @Component({
   selector: 'app-learn-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SearchFieldComponent],
   templateUrl: './learn.page.html',
   styleUrl: './learn.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,20 +77,11 @@ export class LearnPage implements OnInit {
     this.query.set('');
   }
 
-  protected onInput(event: Event): void {
-    const target = event.target;
-    this.query.set(target instanceof HTMLInputElement ? target.value : '');
-  }
-
-  protected onKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Enter') {
-      return;
-    }
+  protected onEnter(): void {
     const name = this.rows()[0]?.name;
     if (!name) {
       return;
     }
-    event.preventDefault();
     this.query.set(name);
   }
 

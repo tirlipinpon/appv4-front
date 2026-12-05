@@ -40,6 +40,10 @@
               </div>
             </div>
 
+            @if (child.childId; as childId) {
+              <app-parent-projet [childId]="childId" [referent]="isReferent(childId)" />
+            }
+
             @if (catalogEmpty(child)) {
               <p class="hint">Aucun cours n'est proposable.</p>
             }

@@ -1,10 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 
-import type { ParentChildResponse, ParentProgressResponse, ProgressDayResponse } from '../../core/api/api-models';
+import type {
+  AnalyseSubjectResponse,
+  ChildAnalyseResponse,
+  ParentChildResponse,
+  ParentProgressResponse,
+  ProgressDayResponse,
+} from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { ParentChildrenService } from './data-access/parent-children.service';
+import { ParentInsightsService } from './data-access/parent-insights.service';
 import { ParentProgressService } from './data-access/parent-progress.service';
 import { ParentSuivisChart, type SuivisChartModel } from './parent-suivis-chart';
 
@@ -20,8 +27,9 @@ type Forme = NonNullable<ParentProgressResponse['repeatedErrorPatterns']>[number
 type RecentSuccess = NonNullable<ParentProgressResponse['recentSuccess']>;
 
 /**
- * Page Suivi du parent (ADMIN-83).
- * Les graphiques, la semaine, la mission et les blocs viennent de la lecture. La page ne calcule pas l'XP.
+ * Page Suivi du parent (ADMIN-83, Analyse ADMIN-51).
+ * Les graphiques, la semaine, la mission, les blocs et l'Analyse viennent des lectures.
+ * La page ne calcule pas l'XP ni les phrases IA.
  */
 @Component({
   selector: 'app-parent-suivis-page',
@@ -33,16 +41,21 @@ type RecentSuccess = NonNullable<ParentProgressResponse['recentSuccess']>;
 export class ParentSuivisPage implements OnInit {
   private readonly childrenApi = inject(ParentChildrenService);
   private readonly progressApi = inject(ParentProgressService);
+  private readonly insightsApi = inject(ParentInsightsService);
 
   readonly children = signal<ParentChildResponse[]>([]);
   readonly selectedId = signal<number | null>(null);
   readonly progress = signal<ParentProgressResponse | null>(null);
+  readonly insights = signal<ChildAnalyseResponse | null>(null);
+  /** Matière sélectionnée dans le rail Analyse (subjectLabel). */
+  readonly selectedSubject = signal<string | null>(null);
   readonly weekIndex = signal(0);
   readonly missionWeekIndex = signal(0);
   readonly missionPicked = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly loading = signal(true);
   private request = 0;
+  private insightsRequest = 0;
 
   readonly selected = computed(
     () => this.children().find((child) => child.id === this.selectedId()) ?? null,
@@ -65,6 +78,14 @@ export class ParentSuivisPage implements OnInit {
   });
   readonly successChart = computed(() => gaugeChart(this.progress()?.recentSuccess));
   readonly formeChart = computed(() => formeBars(this.progress()?.repeatedErrorPatterns ?? []));
+  readonly analyseSubject = computed((): AnalyseSubjectResponse | null => {
+    const subjects = this.insights()?.analyse?.subjects ?? [];
+    if (subjects.length === 0) {
+      return null;
+    }
+    const label = this.selectedSubject();
+    return subjects.find((subject) => subject.subjectLabel === label) ?? subjects[0] ?? null;
+  });
 
   ngOnInit(): void {
     this.childrenApi.load().subscribe({
@@ -183,9 +204,30 @@ export class ParentSuivisPage implements OnInit {
     return value.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   }
 
+  pickWindow(code: string | undefined | null): void {
+    const childId = this.selectedId();
+    if (childId == null || code == null || code === '') {
+      return;
+    }
+    this.loadInsights(childId, code);
+  }
+
+  hasAnalyse(shown: ChildAnalyseResponse | null): boolean {
+    return (shown?.analyse?.subjects?.length ?? 0) > 0;
+  }
+
+  selectSubject(label: string | undefined | null): void {
+    if (label == null || label === '') {
+      return;
+    }
+    this.selectedSubject.set(label);
+  }
+
   private load(childId: number): void {
     this.error.set(null);
     this.progress.set(null);
+    this.insights.set(null);
+    this.selectedSubject.set(null);
     this.loading.set(true);
     const request = ++this.request;
     this.progressApi.read(childId).subscribe({
@@ -197,14 +239,38 @@ export class ParentSuivisPage implements OnInit {
         this.weekIndex.set(Math.max(0, weeksOf(body.days ?? []).length - 1));
         this.openMission(body.dailyMissionDays ?? []);
         this.loading.set(false);
+        this.loadInsights(childId, null);
       },
       error: (err: HttpErrorResponse) => {
         if (request !== this.request) {
           return;
         }
         this.progress.set(null);
+        this.insights.set(null);
+        this.selectedSubject.set(null);
         this.loading.set(false);
         this.error.set(httpErrorMessage(err, 'Suivi indisponible.'));
+      },
+    });
+  }
+
+  private loadInsights(childId: number, window: string | null): void {
+    const request = ++this.insightsRequest;
+    this.insightsApi.read(childId, window).subscribe({
+      next: (body) => {
+        if (request !== this.insightsRequest) {
+          return;
+        }
+        this.insights.set(body);
+        const first = body.analyse?.subjects?.[0]?.subjectLabel;
+        this.selectedSubject.set(first ?? null);
+      },
+      error: () => {
+        if (request !== this.insightsRequest) {
+          return;
+        }
+        this.insights.set(null);
+        this.selectedSubject.set(null);
       },
     });
   }

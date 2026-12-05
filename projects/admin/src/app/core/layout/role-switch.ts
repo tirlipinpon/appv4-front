@@ -5,8 +5,9 @@ import { Router } from '@angular/router';
 
 import { ActiveRoleService } from '../auth/active-role.service';
 import { AuthService } from '../auth/auth.service';
-import { landingPath } from '../auth/space-landing';
 import { SpaceRoles, type SpaceRole } from '../auth/space-roles';
+import { ScreenPreferencesService } from '../screen-preferences/screen-preferences.service';
+import { UnsavedChangesRegistry } from '../unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 
 interface SpaceTab {
@@ -28,8 +29,10 @@ interface SpaceTab {
 export class RoleSwitch {
   private readonly auth = inject(AuthService);
   private readonly roles = inject(ActiveRoleService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
 
   readonly session = this.auth.session;
   readonly loading = signal(false);
@@ -49,11 +52,16 @@ export class RoleSwitch {
   });
 
   open(role: SpaceRole): void {
-    if (this.session().activeRole === role) {
-      void this.router.navigateByUrl(this.home(role));
-      return;
-    }
-    this.switchTo(role);
+    void this.unsaved.confirmLeave().then((allow) => {
+      if (!allow) {
+        return;
+      }
+      if (this.session().activeRole === role) {
+        void this.router.navigateByUrl(this.screenPrefs.rememberSpaceHome(role));
+        return;
+      }
+      this.switchTo(role);
+    });
   }
 
   private switchTo(role: SpaceRole): void {
@@ -65,16 +73,12 @@ export class RoleSwitch {
       .subscribe({
         next: () => {
           this.loading.set(false);
-          void this.router.navigateByUrl(landingPath(this.auth.session()));
+          void this.router.navigateByUrl(this.screenPrefs.landingUrlForSession());
         },
         error: (err: HttpErrorResponse) => {
           this.loading.set(false);
           this.error.set(httpErrorMessage(err, 'Changement d’espace impossible.'));
         },
       });
-  }
-
-  private home(role: SpaceRole): string {
-    return role === SpaceRoles.parent ? '/parent' : '/teacher';
   }
 }

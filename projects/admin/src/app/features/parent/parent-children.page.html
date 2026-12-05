@@ -151,9 +151,6 @@
             <button mat-stroked-button type="button" data-testid="child-copy" [disabled]="preparing()" (click)="openFrom(child)">
               Ajouter à partir de celui-ci
             </button>
-            @if (child.id !== null && child.id !== undefined) {
-              <app-parent-projet [childId]="child.id" [referent]="child.referent === true" />
-            }
           </li>
         }
       </ul>
@@ -279,7 +276,7 @@
             @if (fromChildId() !== null) {
               <mat-form-field appearance="outline" class="full">
                 <mat-label>Lien avec {{ fromChildFirstName() }}</mat-label>
-                <mat-select data-testid="child-link-kind" [value]="link() || null" (selectionChange)="link.set($event.value)" placeholder="Choisir">
+                <mat-select data-testid="child-link-kind" [value]="link() || null" (selectionChange)="onLinkKindChange($event.value)" placeholder="Choisir">
                   @if (editingId() === null || selectedAlreadyLinked()) {
                     <mat-option value="AUCUN" data-testid="child-link-kind-AUCUN">{{ editingId() === null ? 'Aucun' : 'Aucun — retirer ce lien' }}</mat-option>
                   }
@@ -300,15 +297,15 @@
             }
             <mat-form-field appearance="outline" class="full">
               <mat-label>Prénom</mat-label>
-              <input matInput data-testid="child-first-name" name="firstName" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" required />
+              <input matInput data-testid="child-first-name" name="firstName" [ngModel]="firstName()" (ngModelChange)="onFirstNameChange($event)" required />
             </mat-form-field>
             <mat-form-field appearance="outline" class="full">
               <mat-label>Nom</mat-label>
-              <input matInput data-testid="child-last-name" name="lastName" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" required />
+              <input matInput data-testid="child-last-name" name="lastName" [ngModel]="lastName()" (ngModelChange)="onLastNameChange($event)" required />
             </mat-form-field>
             <mat-form-field appearance="outline" class="full">
               <mat-label>Sexe</mat-label>
-              <mat-select data-testid="child-sex-field" [value]="sex()" (selectionChange)="sex.set($event.value)" placeholder="Choisir">
+              <mat-select data-testid="child-sex-field" [value]="sex()" (selectionChange)="onSexChange($event.value)" placeholder="Choisir">
                 @for (item of sexes; track item.code) {
                   <mat-option [value]="item.code" [attr.data-testid]="'child-sex-' + item.code">{{ item.label }}</mat-option>
                 }
@@ -337,42 +334,26 @@
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" class="full">
-              <mat-label>École</mat-label>
-              <input
-                matInput
-                data-testid="child-school-field"
-                name="school"
-                role="combobox"
-                aria-autocomplete="list"
-                [attr.aria-expanded]="schoolSuggestions().length > 0"
-                aria-controls="school-suggestions"
-                autocomplete="off"
-                [value]="schoolText()"
-                (input)="onSchoolInput($event)"
-                [disabled]="!country()"
-                placeholder="Nom de l'école"
+            <section class="school-field" data-testid="child-school-picker" aria-label="École">
+              <p class="label">École</p>
+              <app-school-picker
+                [countries]="schoolCountries()"
+                [country]="country()"
+                [countryEditable]="false"
+                [selected]="selectedSchool()"
+                [nameResults]="schoolResults()"
+                [addressResult]="addressMatch()"
+                [disabled]="saving()"
+                (nameSearch)="onSchoolNameSearch($event)"
+                (addressSearch)="onSchoolAddressSearch($event)"
+                (picked)="onSchoolPicked($event)"
+                (cleared)="onSchoolCleared()"
               />
-            </mat-form-field>
-            @if (schoolSuggestions().length > 0) {
-              <ul id="school-suggestions" class="suggestions" role="listbox">
-                @for (school of schoolSuggestions(); track school.id) {
-                  <li role="option" [attr.aria-selected]="school.id === schoolId() ? 'true' : 'false'">
-                    <button type="button" [attr.data-testid]="'school-' + school.id" (click)="onSchoolPicked(school)">{{ school.name }}</button>
-                  </li>
-                }
-              </ul>
-            }
-            @if (schoolNextCursor() !== null) {
-              <button mat-button type="button" data-testid="child-schools-more" (click)="moreSchools()">Voir plus d'écoles</button>
-            }
-            @if (country() && schoolId() === null && schoolText().trim().length < 2) {
-              <p class="hint">Tape au moins deux lettres du nom pour voir les écoles.</p>
-            }
+            </section>
 
             <mat-form-field appearance="outline" class="full">
               <mat-label>Classe</mat-label>
-              <mat-select data-testid="child-grade" [value]="grade()" [disabled]="!country()" (selectionChange)="grade.set($event.value)">
+              <mat-select data-testid="child-grade" [value]="grade()" [disabled]="!country()" (selectionChange)="onGradeChange($event.value)">
                 @for (item of gradeOptions(); track item) {
                   <mat-option [value]="item">{{ item }}</mat-option>
                 }

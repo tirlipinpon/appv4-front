@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { spaceGuard } from '../../core/auth/space.guard';
 import { SpaceRoles } from '../../core/auth/space-roles';
+import { unsavedChangesGuard } from '../../core/unsaved-changes/unsaved-changes.guard';
 import { TeacherSpacePage } from './teacher-space.page';
 
 /** Espace professeur : le jeton doit dire teacher (SCRUM-128).
@@ -13,11 +14,13 @@ export const TEACHER_ROUTES: Routes = [
     path: 'profil',
     loadComponent: () => import('./teacher-profile.page').then((m) => m.TeacherProfilePage),
     canActivate: [spaceGuard(SpaceRoles.teacher)],
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: 'ecoles',
     loadComponent: () => import('./teacher-schools.page').then((m) => m.TeacherSchoolsPage),
     canActivate: [spaceGuard(SpaceRoles.teacher)],
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: 'eleves',
@@ -33,11 +36,13 @@ export const TEACHER_ROUTES: Routes = [
     path: 'matieres',
     loadComponent: () => import('./teacher-subjects.page').then((m) => m.TeacherSubjectsPage),
     canActivate: [spaceGuard(SpaceRoles.teacher)],
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: 'questions',
     loadComponent: () => import('./teacher-questions.page').then((m) => m.TeacherQuestionsPage),
     canActivate: [spaceGuard(SpaceRoles.teacher)],
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: '',

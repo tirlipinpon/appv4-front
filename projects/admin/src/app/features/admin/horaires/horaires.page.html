@@ -18,7 +18,7 @@
             type="time"
             data-testid="hours-opens"
             [value]="opensAt()"
-            (input)="opensAt.set(inputValue($event))"
+            (input)="onOpens(inputValue($event))"
           />
         </label>
         <label>
@@ -27,7 +27,7 @@
             type="time"
             data-testid="hours-closes"
             [value]="closesAt()"
-            (input)="closesAt.set(inputValue($event))"
+            (input)="onCloses(inputValue($event))"
           />
         </label>
         <button mat-flat-button color="primary" type="submit" data-testid="hours-save">

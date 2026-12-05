@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 
+import { UnsavedChangesRegistry } from '../../../core/unsaved-changes/unsaved-changes.registry';
 import { SubjectQuestionsComponent } from './subject-questions.component';
 
 const formsUrl = 'http://localhost:8080/api/int/teacher/question-forms';
@@ -37,6 +38,7 @@ describe('SubjectQuestionsComponent', () => {
     fixture = TestBed.createComponent(SubjectQuestionsComponent);
     fixture.componentInstance.subjectId = 4;
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(UnsavedChangesRegistry).markClean();
   });
 
   afterEach(() => {
@@ -1442,7 +1444,7 @@ describe('SubjectQuestionsComponent', () => {
     put.flush(question);
   });
 
-  it('cancels older image loads when switching questions or canceling the edit', () => {
+  it('cancels older image loads when switching questions or canceling the edit', async () => {
     const question = {
       id: 41,
       formCode: 'qcm',
@@ -1471,7 +1473,10 @@ describe('SubjectQuestionsComponent', () => {
     expect(fixture.componentInstance.editingId()).toBe(42);
     expect(fixture.componentInstance.error()).toBeNull();
 
-    buttonNamed('Annuler')?.click();
+    const cancel = fixture.componentInstance.cancelEdit();
+    TestBed.inject(UnsavedChangesRegistry).leaveWithoutSaving();
+    await cancel;
+    fixture.detectChanges();
     expect(second.cancelled).toBeTrue();
     if (!second.cancelled) {
       second.flush(another);

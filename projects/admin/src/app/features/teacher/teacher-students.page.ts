@@ -7,6 +7,7 @@ import { EMPTY, catchError, from, map, mergeMap } from 'rxjs';
 
 import type { TeacherStudentsResponse } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
+import { ScreenPreferencesService } from '../../core/screen-preferences/screen-preferences.service';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { PhotoObjectUrlBag } from '../../shared/photos/photo-object-url-bag';
 import { TeacherStudentsService } from './data-access/teacher-students.service';
@@ -47,6 +48,7 @@ interface SchoolBlock {
 })
 export class TeacherStudentsPage implements OnInit, OnDestroy {
   private readonly api = inject(TeacherStudentsService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly photoBag = new PhotoObjectUrlBag();
 
@@ -61,6 +63,24 @@ export class TeacherStudentsPage implements OnInit, OnDestroy {
   /** Nombre de classes déjà renvoyées pour cette école. */
   classCountLabel(count: number): string {
     return count === 1 ? '1 classe' : `${count} classes`;
+  }
+
+  schoolOpen(schoolId: number): boolean {
+    return this.screenPrefs.isToggleOpen('teacher', `students.school-${schoolId}`);
+  }
+
+  onSchoolToggle(schoolId: number, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    this.screenPrefs.setToggle('teacher', `students.school-${schoolId}`, open);
+  }
+
+  gradeOpen(schoolId: number, grade: string): boolean {
+    return this.screenPrefs.isToggleOpen('teacher', `students.grade-${schoolId}-${grade}`);
+  }
+
+  onGradeToggle(schoolId: number, grade: string, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    this.screenPrefs.setToggle('teacher', `students.grade-${schoolId}-${grade}`, open);
   }
 
   ngOnInit(): void {

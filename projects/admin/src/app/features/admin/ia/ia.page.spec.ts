@@ -51,7 +51,10 @@ describe('IaPage', () => {
   it('affiche le besoin, la consommation et l’historique renvoyés', () => {
     page.ngOnInit();
     http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
-      connections: [],
+      connections: [
+        { id: 9, provider: 'openai', model: 'depart', testSucceeded: true, defaultMarked: false },
+        { id: 7, provider: 'openai', model: 'gpt-4o', testSucceeded: true, defaultMarked: false },
+      ],
     });
     http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/catalog')).flush({
       catalogs: [],
@@ -111,14 +114,44 @@ describe('IaPage', () => {
     expect(fixture.nativeElement.textContent).toContain('24 novembre 2026');
     expect(fixture.nativeElement.textContent).toContain('00:30');
 
-    const model = route.querySelector('[data-testid="ia-route-model"]') as HTMLInputElement;
-    model.dispatchEvent(new Event('focus'));
+    const select = route.querySelector('[data-testid="ia-route-connection"]') as HTMLSelectElement;
+    expect(select.textContent).toContain('gpt-4o');
+    expect(select.textContent).toContain('openai');
+    expect(select.textContent).not.toContain('depart');
+    select.value = '7';
+    select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    const choices = route.querySelector('[data-testid="ia-route-models"]') as HTMLElement;
-    expect(choices.textContent).toContain('GPT-4o');
-    (choices.querySelector('button') as HTMLButtonElement).click();
+    expect(select.value).toBe('7');
+    (route.querySelector('[data-testid="ia-route-change"]') as HTMLButtonElement).click();
+
+    const changed = http.expectOne(
+      (req) => req.method === 'PUT' && req.url.endsWith('/admin/ai/routes/question-draft'),
+    );
+    expect(changed.request.body).toEqual({ provider: 'openai', model: 'gpt-4o' });
+    changed.flush({
+      code: 'question-draft',
+      label: 'Proposer des questions',
+      provider: 'openai',
+      model: 'gpt-4o',
+      active: true,
+      warning: null,
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [
+        {
+          code: 'question-draft',
+          label: 'Proposer des questions',
+          provider: 'openai',
+          model: 'gpt-4o',
+          active: true,
+        },
+      ],
+      providers: ['openai'],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/route-changes')).flush({
+      changes: [],
+    });
     fixture.detectChanges();
-    expect((route.querySelector('[data-testid="ia-route-model"]') as HTMLInputElement).value).toBe('gpt-4o');
   });
 
   it('affiche la consigne renvoyée et enregistre le texte saisi', () => {
@@ -340,10 +373,10 @@ describe('IaPage', () => {
     page.create();
     http
       .expectOne((req) => req.method === 'POST' && req.url.endsWith('/admin/ai/connections'))
-      .flush({ message: "Ce fournisseur n'a pas d'adaptateur." }, { status: 400, statusText: 'Bad Request' });
+      .flush({ message: 'Ce modèle est déjà connecté.' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain("Ce fournisseur n'a pas d'adaptateur.");
+    expect(fixture.nativeElement.textContent).toContain('Ce modèle est déjà connecté.');
     expect(page.connections()).toEqual([]);
   });
 
@@ -354,13 +387,140 @@ describe('IaPage', () => {
     http
       .expectOne((req) => req.method === 'POST' && req.url.endsWith('/admin/ai/connections/4/test'))
       .flush({ success: false, message: 'panne' });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
+      connections: [{ id: 4, provider: 'openai', model: 'mini', testSucceeded: false, defaultMarked: false }],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [],
+      providers: [],
+    });
     fixture.detectChanges();
 
     const trial = fixture.nativeElement.querySelector('[data-testid="ia-trial"]') as HTMLElement;
     expect(trial.textContent).toContain('panne');
   });
 
-  function reload(connections: { id: number; provider: string; model: string }[]): void {
+  it('affiche l’avertissement renvoyé sur le besoin', () => {
+    page.ngOnInit();
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
+      connections: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/catalog')).flush({
+      catalogs: [],
+      providers: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [
+        {
+          code: 'question-draft',
+          label: 'Proposer des questions',
+          provider: 'openai',
+          model: 'depart',
+          active: true,
+          warning: 'Ce besoin n’a plus de connexion utilisable. Il était lié à openai depart.',
+        },
+      ],
+      providers: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/usage')).flush({
+      from: '2026-11-23',
+      to: '2026-11-23',
+      lines: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/route-changes')).flush({
+      changes: [],
+    });
+    fixture.detectChanges();
+
+    const warning = fixture.nativeElement.querySelector('[data-testid="ia-route-warning"]') as HTMLElement;
+    expect(warning.textContent).toContain('openai depart');
+  });
+
+  it('envoie une nouvelle clé vide du formulaire et ne la réaffiche pas', () => {
+    reload([{ id: 4, provider: 'openai', model: 'mini', testSucceeded: true, defaultMarked: true }]);
+    const row = fixture.nativeElement.querySelector('[data-testid="ia-connection-4"]') as HTMLElement;
+    const field = row.querySelector('[data-testid="ia-key-edit"]') as HTMLInputElement;
+    expect(field.value).toBe('');
+    field.value = 'nouvelle';
+    (row.querySelector('[data-testid="ia-key-save"]') as HTMLButtonElement).click();
+
+    const saved = http.expectOne(
+      (req) => req.method === 'PUT' && req.url.endsWith('/admin/ai/connections/4'),
+    );
+    expect(saved.request.body).toEqual({ apiKey: 'nouvelle' });
+    saved.flush({ id: 4, provider: 'openai', model: 'mini', testSucceeded: false, defaultMarked: false });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
+      connections: [{ id: 4, provider: 'openai', model: 'mini', testSucceeded: false, defaultMarked: false }],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [],
+      providers: [],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('nouvelle');
+    expect((fixture.nativeElement.querySelector('[data-testid="ia-key-edit"]') as HTMLInputElement).value).toBe('');
+  });
+
+  it('supprime la connexion demandée', () => {
+    reload([{ id: 4, provider: 'openai', model: 'mini' }]);
+    const row = fixture.nativeElement.querySelector('[data-testid="ia-connection-4"]') as HTMLElement;
+    (row.querySelector('[data-testid="ia-delete"]') as HTMLButtonElement).click();
+
+    const removed = http.expectOne(
+      (req) => req.method === 'DELETE' && req.url.endsWith('/admin/ai/connections/4'),
+    );
+    removed.flush(null);
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
+      connections: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [],
+      providers: [],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Aucune connexion.');
+  });
+
+  it('propose de déplacer la marque seulement sur un essai réussi', () => {
+    reload([
+      { id: 4, provider: 'openai', model: 'mini', testSucceeded: true, defaultMarked: true },
+      { id: 5, provider: 'openai', model: 'grand', testSucceeded: true, defaultMarked: false },
+    ]);
+
+    const marked = fixture.nativeElement.querySelector('[data-testid="ia-connection-4"]') as HTMLElement;
+    const other = fixture.nativeElement.querySelector('[data-testid="ia-connection-5"]') as HTMLElement;
+    expect(marked.textContent).toContain('par défaut');
+    expect(marked.querySelector('[data-testid="ia-default-mark"]')).toBeNull();
+    (other.querySelector('[data-testid="ia-default-mark"]') as HTMLButtonElement).click();
+
+    const request = http.expectOne(
+      (req) => req.method === 'PUT' && req.url.endsWith('/admin/ai/connections/5/default'),
+    );
+    request.flush({ id: 5, provider: 'openai', model: 'grand', testSucceeded: true, defaultMarked: true });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
+      connections: [
+        { id: 4, provider: 'openai', model: 'mini', testSucceeded: true, defaultMarked: false },
+        { id: 5, provider: 'openai', model: 'grand', testSucceeded: true, defaultMarked: true },
+      ],
+    });
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement.querySelector('[data-testid="ia-connection-5"]') as HTMLElement).textContent,
+    ).toContain('par défaut');
+  });
+
+  function reload(
+    connections: {
+      id: number;
+      provider: string;
+      model: string;
+      testSucceeded?: boolean;
+      defaultMarked?: boolean;
+    }[],
+  ): void {
     page.ngOnInit();
     http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
       connections,

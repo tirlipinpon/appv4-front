@@ -1,0 +1,46 @@
+<label class="ui-search-field">
+  <svg
+    class="ui-search-field-loupe"
+    [attr.data-testid]="testId() + '-loupe'"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2" />
+    <path
+      d="M16 16l5 5"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.2"
+      stroke-linecap="round"
+    />
+  </svg>
+  <input
+    type="text"
+    [attr.aria-label]="ariaLabel()"
+    [placeholder]="placeholder()"
+    autocomplete="off"
+    [attr.data-testid]="testId()"
+    [value]="value()"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+  />
+  @if (showReset()) {
+    <button
+      type="button"
+      class="ui-search-field-reset"
+      [attr.data-testid]="testId() + '-reset'"
+      aria-label="Effacer la recherche"
+      (click)="clear()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M6 6l12 12M18 6L6 18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  }
+</label>

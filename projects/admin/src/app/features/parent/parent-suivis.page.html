@@ -222,6 +222,95 @@
           </div>
         </section>
       }
+
+      @if (insights(); as insight) {
+        @if ((insight.availableWindows?.length ?? 0) > 0 || hasAnalyse(insight)) {
+          <section class="panel analyse" data-testid="parent-suivis-analyse">
+            <header class="panel-head analyse-head">
+              <h2>Analyse</h2>
+              @if ((insight.availableWindows?.length ?? 0) > 0) {
+                <div class="windows" data-testid="parent-suivis-analyse-windows">
+                  @for (option of insight.availableWindows ?? []; track option.code) {
+                    <button
+                      type="button"
+                      [attr.data-testid]="'parent-suivis-analyse-window-' + option.code"
+                      [attr.aria-current]="option.code === insight.selectedWindow ? 'true' : null"
+                      (click)="pickWindow(option.code)"
+                    >
+                      {{ option.label }}
+                    </button>
+                  }
+                </div>
+              }
+            </header>
+            @if (hasAnalyse(insight) && insight.analyse; as body) {
+              <div class="panel-body analyse-rail-shell" data-testid="parent-suivis-analyse-subjects">
+                <nav class="analyse-rail" aria-label="Matières de l'analyse" data-testid="parent-suivis-analyse-rail">
+                  @for (subject of body.subjects ?? []; track subject.subjectLabel) {
+                    <button
+                      type="button"
+                      class="analyse-rail-item"
+                      [attr.data-testid]="'parent-suivis-analyse-rail-' + $index"
+                      [attr.aria-current]="
+                        subject.subjectLabel === analyseSubject()?.subjectLabel ? 'true' : null
+                      "
+                      (click)="selectSubject(subject.subjectLabel)"
+                    >
+                      <span class="analyse-subject-name">{{ subject.subjectLabel }}</span>
+                      <span class="analyse-subject-rate">{{ subject.successPercent }}&nbsp;%</span>
+                    </button>
+                  }
+                </nav>
+                @if (analyseSubject(); as subject) {
+                  <div class="analyse-panel" data-testid="parent-suivis-analyse-panel">
+                    <h3 class="analyse-panel-title">
+                      {{ subject.subjectLabel }}
+                      <span class="analyse-subject-rate">{{ subject.successPercent }}&nbsp;%</span>
+                    </h3>
+                    <ul class="analyse-forms" data-testid="parent-suivis-analyse-forms">
+                      @for (form of subject.forms ?? []; track form.formLabel) {
+                        <li>
+                          <span class="form-label">{{ form.formLabel }}</span>
+                          <ul class="form-stats">
+                            <li>Réussites : {{ form.passedCount }}</li>
+                            <li>Échecs : {{ form.failedCount }}</li>
+                          </ul>
+                        </li>
+                      }
+                    </ul>
+                    <div class="analyse-grid">
+                      @if ((subject.strengths?.length ?? 0) > 0) {
+                        <div class="analyse-col ok" data-testid="parent-suivis-analyse-strengths">
+                          <h3>Points forts</h3>
+                          <ul>
+                            @for (point of subject.strengths ?? []; track $index) {
+                              <li [attr.data-testid]="'parent-suivis-analyse-strength-' + $index">
+                                <p class="point-text">{{ point.text }}</p>
+                              </li>
+                            }
+                          </ul>
+                        </div>
+                      }
+                      @if ((subject.weaknesses?.length ?? 0) > 0) {
+                        <div class="analyse-col bad" data-testid="parent-suivis-analyse-weaknesses">
+                          <h3>Points faibles</h3>
+                          <ul>
+                            @for (point of subject.weaknesses ?? []; track $index) {
+                              <li [attr.data-testid]="'parent-suivis-analyse-weakness-' + $index">
+                                <p class="point-text">{{ point.text }}</p>
+                              </li>
+                            }
+                          </ul>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
+      }
     }
   </main>
 </div>

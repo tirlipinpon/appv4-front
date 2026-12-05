@@ -10,11 +10,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatToolbarModule } from '@angular/material/toolbar';
-
 import { environment } from '../../../environments/environment';
+import { ARRIVAL } from '../../shared/arrival/arrival-steps';
+import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 import { AuthService } from '../../core/auth/auth.service';
-import { landingPath } from '../../core/auth/space-landing';
+import { ScreenPreferencesService } from '../../core/screen-preferences/screen-preferences.service';
 import { EMAIL_FORMAT_MESSAGE, isPlausibleEmail } from '../../shared/email-format/email-format';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { FacebookOAuthService } from './data-access/facebook-oauth.service';
@@ -64,7 +64,7 @@ const DEV_DEFAULT_PROFILE = DEV_LOGIN_PROFILES[1] ?? null;
   imports: [
     FormsModule,
     RouterLink,
-    MatToolbarModule,
+    ArrivalFrame,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
@@ -79,12 +79,15 @@ const DEV_DEFAULT_PROFILE = DEV_LOGIN_PROFILES[1] ?? null;
 })
 export class LoginPage implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly loginApi = inject(LoginService);
   private readonly googleOAuth = inject(GoogleOAuthService);
   private readonly facebookOAuth = inject(FacebookOAuthService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly arrival = ARRIVAL.login;
 
   /** Affiche le sélecteur de profils uniquement hors prod. */
   readonly showDevProfiles = !environment.production;
@@ -181,7 +184,7 @@ export class LoginPage implements OnInit {
         next: (res) => {
           this.auth.setToken(res.token);
           this.loading.set(false);
-          void this.router.navigateByUrl(landingPath(this.auth.session()));
+          void this.router.navigateByUrl(this.screenPrefs.landingUrlForSession());
         },
         error: (err: HttpErrorResponse) => {
           this.loading.set(false);

@@ -1,0 +1,181 @@
+@if (countryEditable()) {
+  <mat-form-field appearance="outline" class="country">
+    <mat-label>Pays</mat-label>
+    <select matNativeControl data-testid="school-picker-country" [disabled]="disabled()" (change)="onCountry($event)">
+      <option value="" [selected]="!country()">Choisir…</option>
+      @for (item of countries() ?? []; track item) {
+        <option [value]="item" [selected]="item === country()">{{ item }}</option>
+      }
+    </select>
+  </mat-form-field>
+}
+
+<div class="shell">
+  <nav class="rail" aria-label="Comment chercher">
+    <p class="rail-title">Comment chercher</p>
+    <button
+      type="button"
+      class="method"
+      data-testid="school-picker-mode-name"
+      [attr.aria-pressed]="mode() === 'name'"
+      (click)="mode.set('name')"
+    >
+      <strong>Nom</strong>
+      <span class="method-hint">Autocomplétion</span>
+    </button>
+    <button
+      type="button"
+      class="method"
+      data-testid="school-picker-mode-address"
+      [attr.aria-pressed]="mode() === 'address'"
+      (click)="mode.set('address')"
+    >
+      <strong>Adresse</strong>
+      <span class="method-hint">Validation puis correspondance</span>
+    </button>
+    @if (clearable()) {
+      <button
+        mat-stroked-button
+        type="button"
+        class="clear"
+        data-testid="school-picker-clear"
+        [disabled]="disabled() || !selected()"
+        (click)="clear()"
+      >
+        Sans école
+      </button>
+    }
+  </nav>
+
+  <div class="main">
+    @if (mode() === 'name') {
+      <mat-form-field appearance="outline" class="full name-suggest-field">
+        <mat-label>Nom de l'école</mat-label>
+        <div class="name-suggest-wrap">
+          <div class="name-suggest-mirror" aria-hidden="true">
+            <span class="name-suggest-typed">{{ nameText() }}</span
+            ><span class="name-suggest-suffix" data-testid="school-picker-name-ghost">{{ nameGhost() }}</span>
+          </div>
+          <input
+            matInput
+            class="name-suggest-input"
+            data-testid="school-picker-name"
+            autocomplete="off"
+            aria-autocomplete="both"
+            [attr.aria-describedby]="nameGhost() ? 'school-picker-name-ghost-hint' : null"
+            [value]="nameText()"
+            [disabled]="!searchable()"
+            (input)="onName($event)"
+            (keydown)="onNameKeydown($event)"
+          />
+        </div>
+      </mat-form-field>
+      @if (nameGhost()) {
+        <span id="school-picker-name-ghost-hint" class="sr-only">Suggestion : Tab pour accepter.</span>
+      }
+    } @else {
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Adresse à valider</mat-label>
+        <textarea
+          matInput
+          data-testid="school-picker-address"
+          rows="3"
+          [value]="addressText()"
+          [disabled]="!searchable()"
+          (input)="onAddress($event)"
+        ></textarea>
+      </mat-form-field>
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        data-testid="school-picker-validate"
+        [disabled]="!addressReady()"
+        (click)="validateAddress()"
+      >
+        Valider l'adresse
+      </button>
+      @if (addressTooLong()) {
+        <p class="hint">Quatre lignes de 200 caractères au maximum.</p>
+      }
+    }
+
+    @if (!country()) {
+      <p class="hint" data-testid="school-picker-hint">Choisis d'abord un pays.</p>
+    } @else if (countryMissing()) {
+      <p class="hint" data-testid="school-picker-hint">Aucune école de l'annuaire pour ce pays.</p>
+    } @else if (mode() === 'name' && nameText().trim().length < 2) {
+      <p class="hint" data-testid="school-picker-hint">Tape au moins deux lettres du nom.</p>
+    }
+
+    @if (mode() === 'address') {
+      @if (addressOutcome(); as outcome) {
+        <div class="outcome" data-testid="school-picker-address-status" role="status">
+          @switch (outcome.status) {
+            @case ('NEEDS_CONFIRMATION') {
+              <p class="normalized">{{ outcome.address?.formattedAddress }}</p>
+              <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                data-testid="school-picker-confirm"
+                [disabled]="!searchable()"
+                (click)="confirmAddress()"
+              >
+                Confirmer cette adresse
+              </button>
+            }
+            @case ('RESOLVED') {
+              <p class="normalized">{{ outcome.address?.formattedAddress }}</p>
+              @if (outcome.schools.length === 0) {
+                <p class="hint">Aucune école de l'annuaire ne correspond à cette adresse.</p>
+              }
+            }
+            @case ('INCOMPLETE') {
+              <p class="warn">Adresse incomplète : il manque le code postal ou la commune.</p>
+              @if (outcome.address?.formattedAddress) {
+                <p class="normalized">{{ outcome.address?.formattedAddress }}</p>
+              }
+            }
+            @case ('UNAVAILABLE') {
+              <p class="warn">Validation d'adresse indisponible. La recherche par nom reste possible.</p>
+            }
+          }
+        </div>
+      }
+    }
+
+    @if (cards().length > 0) {
+      <div class="cards">
+        @for (school of cards(); track school.id) {
+          <button
+            type="button"
+            class="card"
+            [attr.data-testid]="'school-picker-result-' + school.id"
+            [attr.aria-pressed]="school.id === selected()?.id"
+            [disabled]="disabled()"
+            (click)="pick(school)"
+          >
+            <strong>{{ school.name }}</strong>
+            @if (addressOf(school); as place) {
+              <span class="meta">{{ place }}</span>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    @if (selected(); as school) {
+      <div class="selected" data-testid="school-picker-selected">
+        <p class="selected-label">École choisie</p>
+        <p class="selected-name">{{ school.name }}</p>
+        @if (addressOf(school); as place) {
+          <p class="meta">{{ place }}</p>
+        }
+        @if (school.country) {
+          <p class="meta">{{ school.country }}</p>
+        }
+      </div>
+    }
+  </div>
+</div>

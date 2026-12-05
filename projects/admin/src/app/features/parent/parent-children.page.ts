@@ -33,13 +33,17 @@ import type {
   ParentSchoolOption,
   FicheHolderResponse,
   PendingInvitationResponse,
+  SchoolAddressMatchResponse,
+  SchoolOption,
   ShareRequestChildResponse,
   ShareRequestResponse,
   TransferResponse,
 } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { SchoolCatalogService } from '../../core/api/school-catalog.service';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
+import { SchoolAddressQuery, SchoolPickerComponent } from '../../shared/school-picker/school-picker.component';
 import { CHILD_AVATARS, avatarEmoji } from '../../shared/avatars/account-avatars';
 import { PhotoObjectUrlBag } from '../../shared/photos/photo-object-url-bag';
 import {
@@ -55,7 +59,6 @@ import {
 import { linksForSex } from './child-links';
 import { PHOTO_NOT_IMAGE, acceptCroppedWebp, preparePhoto } from './child-photo';
 import { CHILD_SEXES, sexLabel } from './child-sex';
-import { ParentProjetComponent } from './components/parent-projet.component';
 import { ParentChildrenService } from './data-access/parent-children.service';
 
 /**
@@ -77,8 +80,8 @@ const INTEREST_LIMIT = "Dix centres d'intérêt maximum.";
     MatInputModule,
     MatSelectModule,
     ImageCropperComponent,
+    SchoolPickerComponent,
     SpaceHeader,
-    ParentProjetComponent,
   ],
   templateUrl: './parent-children.page.html',
   styleUrl: './parent-children.page.scss',
@@ -91,8 +94,10 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly photoBag = new PhotoObjectUrlBag();
   private schoolSearchSeq = 0;
+  private addressSearchSeq = 0;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
   private readonly photoCropper = viewChild(ImageCropperComponent);
 
   readonly avatars = CHILD_AVATARS;
@@ -147,9 +152,12 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   readonly interestDraft = signal('');
   readonly interestSuggestions = signal<string[]>([]);
   readonly schoolId = signal<number | null>(null);
-  readonly schoolText = signal('');
-  /** Texte pris en compte pour les suggestions, après la pause de frappe. */
-  readonly schoolQuery = signal('');
+  /** École choisie dans le sélecteur, avec l'adresse renvoyée par l'annuaire. */
+  readonly pickedSchool = signal<SchoolOption | null>(null);
+  /** Pays présents dans l'annuaire des écoles ; null tant que l'API n'a pas répondu. */
+  readonly schoolCountries = signal<string[] | null>(null);
+  readonly schoolResults = signal<SchoolOption[]>([]);
+  readonly addressMatch = signal<SchoolAddressMatchResponse | null>(null);
   readonly avatarCode = signal<string | null>(null);
   readonly photoBase64 = signal<string | null>(null);
   readonly photoContentType = signal<string | null>(null);
@@ -181,7 +189,6 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   readonly inviteNoticeChildId = signal<number | null>(null);
 
   private fromQueryHandled = false;
-  private schoolTimer: ReturnType<typeof setTimeout> | null = null;
   private interestTimer: ReturnType<typeof setTimeout> | null = null;
   private interestSearchSeq = 0;
   /** Photo déjà en base, à remettre si le parent ferme le recadrage sans valider. */
@@ -194,8 +201,17 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       .filter((country): country is string => !!country),
   );
 
-  readonly schoolSuggestions = signal<ParentSchoolOption[]>([]);
-  readonly schoolNextCursor = signal<number | null>(null);
+  readonly selectedSchool = computed<SchoolOption | null>(() => {
+    const id = this.schoolId();
+    if (id === null) {
+      return null;
+    }
+    const picked = this.pickedSchool();
+    if (picked?.id === id) {
+      return picked;
+    }
+    return this.schools().find((school) => school.id === id) ?? null;
+  });
 
   readonly linkChoices = computed(() => {
     const editing = this.editingId();
@@ -274,12 +290,13 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.reload();
+    this.loadSchoolCountries();
   }
 
   ngOnDestroy(): void {
     this.schoolSearchSeq++;
+    this.addressSearchSeq++;
     this.interestSearchSeq++;
-    this.clearSchoolTimer();
     this.clearInterestTimer();
     this.photoBag.destroy();
     this.photos.set({});
@@ -335,7 +352,14 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.formOpen.set(true);
   }
 
-  closeForm(): void {
+  async closeForm(): Promise<void> {
+    if (!this.formOpen()) {
+      return;
+    }
+    const allow = await this.unsaved.confirmLeave();
+    if (!allow) {
+      return;
+    }
     this.formOpen.set(false);
     this.error.set(null);
     this.resetForm();
@@ -344,8 +368,33 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   closeFormOnEscape(): void {
     if (this.formOpen()) {
-      this.closeForm();
+      void this.closeForm();
     }
+  }
+
+  onFirstNameChange(value: string): void {
+    this.firstName.set(value);
+    this.markChildFormDirty();
+  }
+
+  onLastNameChange(value: string): void {
+    this.lastName.set(value);
+    this.markChildFormDirty();
+  }
+
+  onSexChange(value: string | null): void {
+    this.sex.set(value);
+    this.markChildFormDirty();
+  }
+
+  onGradeChange(value: string | null): void {
+    this.grade.set(value);
+    this.markChildFormDirty();
+  }
+
+  onLinkKindChange(value: string): void {
+    this.link.set(value);
+    this.markChildFormDirty();
   }
 
   onLinkTarget(childId: number | null): void {
@@ -372,6 +421,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.link() !== 'AUCUN' && !choices.some((item) => item.code === this.link())) {
       this.link.set('');
     }
+    this.markChildFormDirty();
   }
 
   /** Vrai si l'enfant choisi dans Modifier a déjà un lien avec la fiche en cours. */
@@ -407,10 +457,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.grade.set(child.grade ?? null);
     this.interests.set([...(child.interests ?? [])]);
     this.ranking.set((child.ranking ?? []).map((row) => ({ ...row })));
-    if (child.schoolId != null) {
-      this.schoolId.set(child.schoolId);
-      this.schoolText.set(child.schoolName ?? '');
-    }
+    this.restoreSchool(child);
     this.avatarCode.set(child.hasPhoto ? null : (child.avatarCode ?? null));
     this.keepPhoto.set(!!child.hasPhoto);
     this.showExistingPhoto(child);
@@ -437,18 +484,22 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     const value = (event.target as HTMLInputElement).value;
     this.inviteEmails.update((current) => ({ ...current, [id]: value }));
+    this.unsaved.markDirty('Invitation');
   }
 
   onShareEmail(event: Event): void {
     this.shareEmail.set((event.target as HTMLInputElement).value);
+    this.unsaved.markDirty('Partage');
   }
 
   onShareFirstName(event: Event): void {
     this.shareFirstName.set((event.target as HTMLInputElement).value);
+    this.unsaved.markDirty('Partage');
   }
 
   onShareLastName(event: Event): void {
     this.shareLastName.set((event.target as HTMLInputElement).value);
+    this.unsaved.markDirty('Partage');
   }
 
   holdersFor(child: ParentChildResponse): FicheHolderResponse[] {
@@ -474,6 +525,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     const value = (event.target as HTMLInputElement).value;
     this.transferMessages.update((current) => ({ ...current, [id]: value }));
+    this.unsaved.markDirty('Transfert');
   }
 
   outgoingTransfers(child: ParentChildResponse): TransferResponse[] {
@@ -488,7 +540,10 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     const chosen = Number(this.transferHolderValue(child) || holderId);
     this.api.startTransfer(id, chosen, this.transferMessage(child)).subscribe({
-      next: () => this.reload(),
+      next: () => {
+        this.unsaved.markClean();
+        this.reload();
+      },
       error: (err: HttpErrorResponse) => this.error.set(this.message(err, 'Transfert impossible.')),
     });
   }
@@ -513,6 +568,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     const value = (event.target as HTMLSelectElement).value;
     this.transferHolderIds.update((current) => ({ ...current, [id]: value }));
+    this.unsaved.markDirty('Transfert');
   }
 
   acceptTransfer(transfer: TransferResponse): void {
@@ -548,6 +604,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   sendShareRequest(): void {
     this.api.requestShare(this.shareEmail(), this.shareFirstName(), this.shareLastName()).subscribe({
       next: (receipt) => {
+        this.unsaved.markClean();
         this.shareNotice.set(receipt.message ?? null);
         this.reload();
       },
@@ -582,6 +639,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     this.api.invite(id, this.inviteEmail(child)).subscribe({
       next: (receipt) => {
+        this.unsaved.markClean();
         this.inviteNotice.set(receipt.message ?? null);
         this.inviteNoticeChildId.set(id);
         this.reload();
@@ -603,7 +661,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
 
   askRemove(child: ParentChildResponse): void {
     if (this.editingId() === child.id) {
-      this.closeForm();
+      void this.closeForm();
     }
     this.pendingKind.set('hide');
     this.pendingChildId.set(child.id ?? null);
@@ -646,7 +704,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.api.remove(id).subscribe({
       next: () => {
         if (this.editingId() === id) {
-          this.closeForm();
+          void this.closeForm();
         }
         this.clearPending();
         this.reload();
@@ -655,47 +713,65 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     });
   }
 
+  /** Le pays de la fiche décide des classes et limite l'École à ce pays (refus du back sinon). */
   onCountry(country: string): void {
     this.country.set(country);
     this.schoolId.set(null);
+    this.pickedSchool.set(null);
     this.grade.set(null);
-    this.schoolText.set('');
-    this.schoolQuery.set('');
-    this.clearSchoolTimer();
-    this.schoolSearchSeq++;
-    this.schoolSuggestions.set([]);
-    this.schoolNextCursor.set(null);
+    this.resetSchoolSearch();
+    this.markChildFormDirty();
   }
 
-  onSchoolInput(event: Event): void {
-    this.onSchoolText((event.target as HTMLInputElement).value);
-  }
-
-  onSchoolText(value: string): void {
-    const text = value ?? '';
-    this.schoolText.set(text);
-    this.schoolSearchSeq++;
-    this.schoolSuggestions.set([]);
-    this.schoolNextCursor.set(null);
-    const selected = this.schools().find((school) => school.id === this.schoolId());
-    if (this.schoolId() !== null && (selected?.name ?? '') !== text) {
-      this.schoolId.set(null);
-      this.syncGrade();
+  onSchoolNameSearch(query: string): void {
+    const country = this.country();
+    const seq = ++this.schoolSearchSeq;
+    if (!country) {
+      return;
     }
-    this.schoolQuery.set('');
-    this.scheduleSchoolQuery(text);
+    this.schoolCatalog.search(country, query).subscribe({
+      next: (page) => {
+        if (seq === this.schoolSearchSeq) this.schoolResults.set(page.schools ?? []);
+      },
+      error: (err: HttpErrorResponse) => {
+        if (seq === this.schoolSearchSeq) this.error.set(this.message(err, 'Recherche des écoles impossible.'));
+      },
+    });
   }
 
-  onSchoolPicked(school: ParentSchoolOption): void {
+  /** Le back valide l'adresse (Google côté serveur) puis renvoie les écoles de l'annuaire qui y sont. */
+  onSchoolAddressSearch(query: SchoolAddressQuery): void {
+    const country = this.country();
+    const seq = ++this.addressSearchSeq;
+    this.addressMatch.set(null);
+    if (!country) {
+      return;
+    }
+    this.schoolCatalog
+      .matchAddress({ country, addressLines: query.lines, confirmed: query.confirmed })
+      .subscribe({
+        next: (match) => {
+          if (seq === this.addressSearchSeq) this.addressMatch.set(match);
+        },
+        error: (err: HttpErrorResponse) => {
+          if (seq === this.addressSearchSeq) this.error.set(this.message(err, "Validation de l'adresse impossible."));
+        },
+      });
+  }
+
+  onSchoolPicked(school: SchoolOption): void {
     this.schoolId.set(school.id ?? null);
+    this.pickedSchool.set(school);
     this.schools.update((schools) => [...schools.filter((item) => item.id !== school.id), school]);
-    this.schoolSuggestions.set([]);
-    this.schoolNextCursor.set(null);
-    this.schoolSearchSeq++;
-    this.schoolText.set(school.name ?? '');
-    this.schoolQuery.set('');
-    this.clearSchoolTimer();
     this.syncGrade();
+    this.markChildFormDirty();
+  }
+
+  onSchoolCleared(): void {
+    this.schoolId.set(null);
+    this.pickedSchool.set(null);
+    this.syncGrade();
+    this.markChildFormDirty();
   }
 
   onAgeInput(event: Event): void {
@@ -714,6 +790,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     const value = (event.target as HTMLInputElement).value;
     this.interestDraft.set(value);
     this.scheduleInterestQuery(value);
+    this.markChildFormDirty();
   }
 
   addInterest(event: Event): void {
@@ -736,6 +813,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.error() === INTEREST_LIMIT) {
       this.error.set(null);
     }
+    this.markChildFormDirty();
   }
 
   editInterest(index: number): void {
@@ -749,6 +827,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.error() === INTEREST_LIMIT) {
       this.error.set(null);
     }
+    this.markChildFormDirty();
   }
 
   removeInterest(index: number): void {
@@ -756,6 +835,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.error() === INTEREST_LIMIT) {
       this.error.set(null);
     }
+    this.markChildFormDirty();
   }
 
   pickInterest(word: string): void {
@@ -772,6 +852,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.error() === INTEREST_LIMIT) {
       this.error.set(null);
     }
+    this.markChildFormDirty();
   }
 
   chooseAvatar(code: string): void {
@@ -781,6 +862,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.keptPreviewBeforeCrop = null;
     this.keepPhoto.set(false);
     this.dismissCrop();
+    this.markChildFormDirty();
   }
 
   async onPhoto(event: Event): Promise<void> {
@@ -837,6 +919,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       this.keptPreviewBeforeCrop = null;
       this.dismissCrop();
       this.error.set(null);
+      this.markChildFormDirty();
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : PHOTO_NOT_IMAGE);
     }
@@ -858,6 +941,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       return;
     }
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     const request = this.editingId() === null
       ? this.api.add(this.payload())
       : this.api.update(this.editingId()!, this.payload());
@@ -870,6 +954,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
             next: () => this.finishSave(),
             error: (err: HttpErrorResponse) => {
               this.saving.set(false);
+              this.unsaved.setSaving(false);
               this.error.set(this.message(err, 'Enregistrement impossible.'));
             },
           });
@@ -879,6 +964,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.error.set(this.message(err, 'Enregistrement impossible.'));
       },
     });
@@ -896,6 +982,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       return;
     }
     this.ranking.update((rows) => rows.map((row) => row.code === code ? { ...row, checked } : row));
+    this.markChildFormDirty();
   }
 
   private rankingPayload(rows: ParentRankingCase[]) {
@@ -912,6 +999,8 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
 
   private finishSave(): void {
     this.saving.set(false);
+    this.unsaved.setSaving(false);
+    this.unsaved.markClean();
     this.formOpen.set(false);
     this.resetForm();
     this.reload();
@@ -1057,9 +1146,18 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.age.set(child.age == null ? '' : String(child.age));
     this.country.set(child.country ?? null);
     this.grade.set(child.grade ?? null);
-    if (child.schoolId != null) {
-      this.schoolId.set(child.schoolId);
-      this.schoolText.set(child.schoolName ?? '');
+    this.restoreSchool(child);
+  }
+
+  /** École déjà enregistrée : l'annuaire de la page la donne ; sinon on garde le nom renvoyé par la fiche. */
+  private restoreSchool(child: ParentChildResponse): void {
+    if (child.schoolId == null) {
+      return;
+    }
+    const id = child.schoolId;
+    this.schoolId.set(id);
+    if (!this.schools().some((school) => school.id === id)) {
+      this.pickedSchool.set({ id, name: child.schoolName });
     }
   }
 
@@ -1088,9 +1186,8 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.interestDraft.set('');
     this.clearInterestQuery();
     this.schoolId.set(null);
-    this.schoolText.set('');
-    this.schoolQuery.set('');
-    this.clearSchoolTimer();
+    this.pickedSchool.set(null);
+    this.resetSchoolSearch();
     this.avatarCode.set(null);
     this.clearChosenPhoto();
     this.dismissCrop();
@@ -1112,6 +1209,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     assign(digits);
     this.clearResolvedFieldError();
+    this.markChildFormDirty();
   }
 
   private clearResolvedFieldError(): void {
@@ -1160,46 +1258,21 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
   }
 
-  private scheduleSchoolQuery(text: string): void {
-    this.clearSchoolTimer();
-    this.schoolTimer = setTimeout(() => {
-      this.schoolTimer = null;
-      this.schoolQuery.set(text);
-      this.searchSchools(0);
-    }, SCHOOL_PAUSE_MS);
+  private loadSchoolCountries(): void {
+    this.schoolCatalog
+      .countries()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (body) => this.schoolCountries.set(body.countries ?? []),
+        error: (err: HttpErrorResponse) => this.error.set(this.message(err, 'Écoles indisponibles.')),
+      });
   }
 
-  moreSchools(): void {
-    const cursor = this.schoolNextCursor();
-    if (cursor !== null) this.searchSchools(cursor);
-  }
-
-  private searchSchools(afterId: number): void {
-    const country = this.country();
-    const query = this.schoolQuery().trim();
-    const seq = ++this.schoolSearchSeq;
-    if (!country || query.length < 2) {
-      this.schoolSuggestions.set([]);
-      this.schoolNextCursor.set(null);
-      return;
-    }
-    this.schoolCatalog.search(country, query, afterId).subscribe({
-      next: (page) => {
-        if (seq !== this.schoolSearchSeq) return;
-        this.schoolSuggestions.update((items) => afterId ? [...items, ...page.schools] : page.schools);
-        this.schoolNextCursor.set(page.nextCursor ?? null);
-      },
-      error: () => {
-        if (seq === this.schoolSearchSeq) this.error.set('Recherche des écoles impossible.');
-      },
-    });
-  }
-
-  private clearSchoolTimer(): void {
-    if (this.schoolTimer !== null) {
-      clearTimeout(this.schoolTimer);
-      this.schoolTimer = null;
-    }
+  private resetSchoolSearch(): void {
+    this.schoolSearchSeq++;
+    this.addressSearchSeq++;
+    this.schoolResults.set([]);
+    this.addressMatch.set(null);
   }
 
   private scheduleInterestQuery(text: string): void {
@@ -1305,5 +1378,19 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
 
   private message(err: HttpErrorResponse, fallback: string): string {
     return httpErrorMessage(err, fallback);
+  }
+
+  private childFormLabel(): string {
+    const prenom = this.firstName().trim();
+    if (this.editingId() === null) {
+      return prenom ? `Enfant — ${prenom}` : 'Nouvel enfant';
+    }
+    return prenom ? `Enfant — ${prenom}` : 'Enfant';
+  }
+
+  private markChildFormDirty(): void {
+    if (this.formOpen()) {
+      this.unsaved.markDirty(this.childFormLabel());
+    }
   }
 }

@@ -11,11 +11,11 @@
     <form (submit)="$event.preventDefault(); save()">
       <label>
         Icône
-        <input data-testid="humeur-icon" [value]="icon()" (input)="icon.set(inputValue($event))" />
+        <input data-testid="humeur-icon" [value]="icon()" (input)="onIcon(inputValue($event))" />
       </label>
       <label>
         Mot
-        <input data-testid="humeur-word" [value]="word()" (input)="word.set(inputValue($event))" />
+        <input data-testid="humeur-word" [value]="word()" (input)="onWord(inputValue($event))" />
       </label>
       <button mat-flat-button color="primary" type="submit" data-testid="humeur-save">Enregistrer</button>
     </form>

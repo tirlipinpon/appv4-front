@@ -1,23 +1,33 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectChange, MatSelectModule } from '@angular/material/select';
-
 import type {
+  SchoolAddressMatchResponse,
+  SchoolOption,
   TeacherAvailableSchool,
   TeacherProfileResponse,
   TeacherRemovalPreviewResponse,
   UpdateTeacherProfileRequest,
 } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
-import { SchoolCatalogService, SchoolOption } from '../../core/api/school-catalog.service';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
+import { SchoolCatalogService } from '../../core/api/school-catalog.service';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
+import { SchoolAddressQuery, SchoolPickerComponent } from '../../shared/school-picker/school-picker.component';
 import { TeacherProfileService } from './data-access/teacher-profile.service';
 
 interface SchoolBlock {
@@ -83,10 +93,8 @@ const PENDING_EDIT =
     FormsModule,
     MatButtonModule,
     MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     MatCheckboxModule,
+    SchoolPickerComponent,
     SpaceHeader,
   ],
   templateUrl: './teacher-schools.page.html',
@@ -96,15 +104,18 @@ const PENDING_EDIT =
 export class TeacherSchoolsPage implements OnInit, OnDestroy {
   private readonly api = inject(TeacherProfileService);
   private readonly schoolCatalog = inject(SchoolCatalogService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
   private readonly schoolSearchSequences = new Map<number, number>();
-  private readonly schoolSearchTimers = new Map<number, ReturnType<typeof setTimeout>>();
+  private readonly addressSearchSequences = new Map<number, number>();
   private nextKey = 1;
 
   readonly displayName = signal('');
   readonly availableSchools = signal<TeacherAvailableSchool[]>([]);
   readonly schoolResults = signal<Readonly<Record<number, SchoolOption[]>>>({});
-  readonly schoolQueries = signal<Readonly<Record<number, string>>>({});
-  readonly schoolCursors = signal<Readonly<Record<number, number | null>>>({});
+  readonly addressMatches = signal<Readonly<Record<number, SchoolAddressMatchResponse | null>>>({});
+  /** Pays présents dans l'annuaire ; null tant que l'API n'a pas répondu. */
+  readonly schoolCountries = signal<string[] | null>(null);
   readonly blocks = signal<SchoolBlock[]>([]);
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -123,9 +134,11 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
 
   readonly awaitingChoice = computed(() => this.impacts().some((item) => !item.confirmed));
 
-  readonly catalogEmpty = computed(() => false);
-  readonly countries = computed(() => ['Belgique', 'France']);
-  readonly canAdd = computed(() => true);
+  readonly catalogEmpty = computed(() => {
+    const countries = this.schoolCountries();
+    return countries !== null && countries.length === 0;
+  });
+  readonly canAdd = computed(() => !this.catalogEmpty());
   /** Une école pas encore enregistrée s'affiche juste sous le bouton, pas en bas de la liste. */
   readonly displayBlocks = computed(() => {
     const drafts: SchoolBlock[] = [];
@@ -142,6 +155,7 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    this.loadSchoolCountries();
     this.api.load().subscribe({
       next: (profile) => {
         this.apply(profile);
@@ -156,9 +170,8 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    for (const timer of this.schoolSearchTimers.values()) clearTimeout(timer);
-    this.schoolSearchTimers.clear();
     for (const [key, seq] of this.schoolSearchSequences) this.schoolSearchSequences.set(key, seq + 1);
+    for (const [key, seq] of this.addressSearchSequences) this.addressSearchSequences.set(key, seq + 1);
   }
 
   addSchool(): void {
@@ -196,9 +209,13 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
    * Ferme le formulaire sans enregistrer.
    * Une école nouvelle disparaît. Une école déjà enregistrée retrouve son dernier état.
    */
-  cancelEdit(key: number): void {
+  async cancelEdit(key: number): Promise<void> {
     const block = this.block(key);
     if (!block || this.saving()) {
+      return;
+    }
+    const allow = await this.unsaved.confirmLeave();
+    if (!allow) {
       return;
     }
     this.stopSearch(key);
@@ -240,30 +257,13 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
     this.dropImpacts(key);
   }
 
-  onCountryChange(key: number, event: MatSelectChange): void {
-    const country = String(event.value ?? '');
+  onCountryChange(key: number, country: string | null): void {
+    const next = country ?? '';
     const block = this.block(key);
-    if (!block || country === block.country) {
+    if (!block || next === (block.country ?? '') || this.blocked(key)) {
       return;
     }
-    if (this.blocked(key)) {
-      event.source.value = block.country;
-      return;
-    }
-    this.applyCountry(key, country);
-  }
-
-  onSchoolChange(key: number, event: MatSelectChange): void {
-    const schoolId = Number(event.value);
-    const block = this.block(key);
-    if (!block || schoolId === block.schoolId) {
-      return;
-    }
-    if (this.blocked(key)) {
-      event.source.value = block.schoolId;
-      return;
-    }
-    this.applySchool(key, schoolId);
+    this.applyCountry(key, next);
   }
 
   onGradeChange(key: number, grade: string, event: MatCheckboxChange): void {
@@ -366,24 +366,39 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
     this.patch(key, { grades });
   }
 
-  optionsFor(block: SchoolBlock): TeacherAvailableSchool[] {
-    if (!block.country) {
-      return [];
+  /** École choisie pour le sélecteur, avec l'adresse si l'annuaire l'a renvoyée. */
+  selectedFor(block: SchoolBlock): SchoolOption | null {
+    if (block.schoolId == null) {
+      return null;
     }
-    const taken = new Set(
-      this.blocks()
-        .filter((other) => other.key !== block.key && other.schoolId != null)
-        .map((other) => other.schoolId),
-    );
-    const selected = this.availableSchools().filter((school) => school.id === block.schoolId);
-    const candidates = [...selected, ...(this.schoolResults()[block.key] ?? [])];
-    return candidates.filter((school, index) => {
-      if (candidates.findIndex((other) => other.id === school.id) !== index) return false;
-      if (school.id == null || school.country !== block.country) {
-        return false;
-      }
-      return school.id === block.schoolId || !taken.has(school.id);
-    });
+    const known = this.availableSchools().find((school) => school.id === block.schoolId);
+    if (known) {
+      return known;
+    }
+    return {
+      id: block.schoolId,
+      name: block.schoolName ?? undefined,
+      country: block.country ?? undefined,
+    };
+  }
+
+  /** Suggestions par nom : sans les écoles déjà sur un autre bloc. */
+  resultsFor(block: SchoolBlock): SchoolOption[] {
+    const taken = this.takenSchoolIds(block.key);
+    return (this.schoolResults()[block.key] ?? []).filter((school) => school.id == null || !taken.has(school.id));
+  }
+
+  /** Résultat d'adresse : même filtre anti-doublon sur les cartes proposées. */
+  addressFor(block: SchoolBlock): SchoolAddressMatchResponse | null {
+    const match = this.addressMatches()[block.key] ?? null;
+    if (match == null || match.status !== 'RESOLVED') {
+      return match;
+    }
+    const taken = this.takenSchoolIds(block.key);
+    return {
+      ...match,
+      schools: (match.schools ?? []).filter((school) => school.id == null || !taken.has(school.id)),
+    };
   }
 
   gradesFor(block: SchoolBlock): string[] {
@@ -438,10 +453,12 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
     this.saved.set(false);
     this.pendingNotice.set(null);
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     this.savingKey.set(key);
     this.api.save(sent).subscribe({
       next: (profile) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.savingKey.set(null);
         const current = key == null ? this.payload() : this.payloadFor(key);
         if (!this.samePayload(sent, current)) {
@@ -452,9 +469,11 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
         this.apply(profile);
         this.restoreDrafts(drafts);
         this.saved.set(true);
+        this.unsaved.markClean();
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.savingKey.set(null);
         this.saved.set(false);
         this.error.set(this.message(err, 'Enregistrement impossible.'));
@@ -592,6 +611,7 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
   private markDirty(): void {
     this.saved.set(false);
     this.pendingNotice.set(null);
+    this.unsaved.markDirty('Écoles');
   }
 
   private clearBlockError(key: number): void {
@@ -739,69 +759,116 @@ export class TeacherSchoolsPage implements OnInit, OnDestroy {
   }
 
   private stopSearch(key: number): void {
-    const timer = this.schoolSearchTimers.get(key);
-    if (timer) {
-      clearTimeout(timer);
-    }
-    this.schoolSearchTimers.delete(key);
     this.schoolSearchSequences.set(key, (this.schoolSearchSequences.get(key) ?? 0) + 1);
+    this.addressSearchSequences.set(key, (this.addressSearchSequences.get(key) ?? 0) + 1);
+    this.schoolResults.update((current) => ({ ...current, [key]: [] }));
+    this.addressMatches.update((current) => ({ ...current, [key]: null }));
   }
 
   private applyCountry(key: number, country: string): void {
-    const timer = this.schoolSearchTimers.get(key);
-    if (timer) clearTimeout(timer);
-    this.schoolSearchTimers.delete(key);
+    this.stopSearch(key);
     this.markDirty();
     this.clearBlockError(key);
-    this.patch(key, { country, schoolId: null, schoolName: null, grades: [] });
-    this.searchSchools(key, '', 0);
+    this.patch(key, {
+      country: country === '' ? null : country,
+      schoolId: null,
+      schoolName: null,
+      grades: [],
+    });
   }
 
-  onSchoolSearch(key: number, event: Event): void {
-    const query = (event.target as HTMLInputElement).value;
-    const timer = this.schoolSearchTimers.get(key);
-    if (timer) clearTimeout(timer);
-    this.schoolSearchSequences.set(key, (this.schoolSearchSequences.get(key) ?? 0) + 1);
-    this.schoolQueries.update((current) => ({ ...current, [key]: query }));
-    this.schoolResults.update((current) => ({ ...current, [key]: [] }));
-    this.schoolCursors.update((current) => ({ ...current, [key]: null }));
-    this.schoolSearchTimers.set(key, setTimeout(() => {
-      this.schoolSearchTimers.delete(key);
-      this.searchSchools(key, query, 0);
-    }, 300));
-  }
-
-  moreSchools(key: number): void {
-    const cursor = this.schoolCursors()[key];
-    if (cursor != null) this.searchSchools(key, this.schoolQueries()[key] ?? '', cursor);
-  }
-
-  private searchSchools(key: number, query: string, afterId: number): void {
+  onSchoolSearch(key: number, query: string): void {
     const country = this.block(key)?.country;
-    if (!country) return;
+    if (!country) {
+      return;
+    }
     const seq = (this.schoolSearchSequences.get(key) ?? 0) + 1;
     this.schoolSearchSequences.set(key, seq);
-    this.schoolQueries.update((current) => ({ ...current, [key]: query }));
-    this.schoolCatalog.search(country, query, afterId).subscribe({
+    this.schoolCatalog.search(country, query).subscribe({
       next: (page) => {
-        if (this.schoolSearchSequences.get(key) !== seq || !this.block(key)) return;
-        this.schoolResults.update((current) => ({
-          ...current, [key]: afterId ? [...(current[key] ?? []), ...page.schools] : page.schools,
-        }));
-        this.schoolCursors.update((current) => ({ ...current, [key]: page.nextCursor ?? null }));
+        if (this.schoolSearchSequences.get(key) !== seq || !this.block(key)) {
+          return;
+        }
+        this.schoolResults.update((current) => ({ ...current, [key]: page.schools ?? [] }));
       },
-      error: () => {
-        if (this.schoolSearchSequences.get(key) === seq) this.error.set('Recherche des écoles impossible.');
+      error: (err: HttpErrorResponse) => {
+        if (this.schoolSearchSequences.get(key) === seq) {
+          this.error.set(this.message(err, 'Recherche des écoles impossible.'));
+        }
       },
     });
   }
 
-  private applySchool(key: number, schoolId: number): void {
+  /** Le back valide l'adresse (Google côté serveur) puis renvoie les écoles de l'annuaire. */
+  onAddressSearch(key: number, query: SchoolAddressQuery): void {
+    const country = this.block(key)?.country;
+    const seq = (this.addressSearchSequences.get(key) ?? 0) + 1;
+    this.addressSearchSequences.set(key, seq);
+    this.addressMatches.update((current) => ({ ...current, [key]: null }));
+    if (!country) {
+      return;
+    }
+    this.schoolCatalog
+      .matchAddress({ country, addressLines: query.lines, confirmed: query.confirmed })
+      .subscribe({
+        next: (match) => {
+          if (this.addressSearchSequences.get(key) !== seq || !this.block(key)) {
+            return;
+          }
+          this.addressMatches.update((current) => ({ ...current, [key]: match }));
+        },
+        error: (err: HttpErrorResponse) => {
+          if (this.addressSearchSequences.get(key) === seq) {
+            this.error.set(this.message(err, "Validation de l'adresse impossible."));
+          }
+        },
+      });
+  }
+
+  onSchoolPicked(key: number, school: SchoolOption): void {
+    if (school.id == null) {
+      return;
+    }
+    if (this.takenSchoolIds(key).has(school.id)) {
+      this.blockErrors.update((current) => ({ ...current, [key]: SCHOOL_DUPLICATE }));
+      return;
+    }
+    this.applySchool(key, school);
+  }
+
+  private applySchool(key: number, school: SchoolOption | number): void {
     this.markDirty();
     this.clearBlockError(key);
-    const selected = (this.schoolResults()[key] ?? []).find((school) => school.id === schoolId)
-      ?? this.availableSchools().find((school) => school.id === schoolId);
-    if (selected) this.availableSchools.update((schools) => [...schools.filter((school) => school.id !== schoolId), selected]);
+    const schoolId = typeof school === 'number' ? school : school.id;
+    if (schoolId == null) {
+      return;
+    }
+    const selected =
+      typeof school === 'number'
+        ? (this.schoolResults()[key] ?? []).find((item) => item.id === schoolId) ??
+          this.availableSchools().find((item) => item.id === schoolId)
+        : school;
+    if (selected) {
+      this.availableSchools.update((schools) => [...schools.filter((item) => item.id !== schoolId), selected]);
+    }
     this.patch(key, { schoolId, schoolName: selected?.name ?? null, grades: [] });
+  }
+
+  private loadSchoolCountries(): void {
+    this.schoolCatalog
+      .countries()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (body) => this.schoolCountries.set(body.countries ?? []),
+        error: (err: HttpErrorResponse) => this.error.set(this.message(err, 'Écoles indisponibles.')),
+      });
+  }
+
+  private takenSchoolIds(exceptKey: number): Set<number> {
+    return new Set(
+      this.blocks()
+        .filter((block) => block.key !== exceptKey && block.schoolId != null)
+        .map((block) => block.schoolId as number),
+    );
   }
 }

@@ -12,11 +12,13 @@ import type {
   ParentSubjectsResponse,
 } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { avatarEmoji } from '../../shared/avatars/account-avatars';
 import { PhotoObjectUrlBag } from '../../shared/photos/photo-object-url-bag';
 import { SubjectIconViewComponent } from '../../shared/subject-icons/subject-icon-view.component';
 import { sexLabel } from './child-sex';
+import { ParentProjetComponent } from './components/parent-projet.component';
 import { ChildSubjectsService } from './data-access/child-subjects.service';
 import { ParentChildrenService } from './data-access/parent-children.service';
 
@@ -30,10 +32,18 @@ const SUBJECT_SUGGEST_LIMIT = 8;
  * Celles de son école et de son année sont déjà dans la liste.
  * Le sexe, l'âge et l'avatar viennent de la même réponse. La photo se charge ensuite.
  * Le nom de la matière propose le catalogue après deux lettres.
+ * Le projet de l'enfant est sur cette page : le rôle référent vient de la liste des enfants.
  */
 @Component({
   selector: 'app-parent-subjects-page',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, SpaceHeader, SubjectIconViewComponent],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    SpaceHeader,
+    SubjectIconViewComponent,
+    ParentProjetComponent,
+  ],
   templateUrl: './parent-subjects.page.html',
   styleUrl: './child-subjects.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +51,7 @@ const SUBJECT_SUGGEST_LIMIT = 8;
 export class ParentSubjectsPage implements OnInit, OnDestroy {
   private readonly api = inject(ChildSubjectsService);
   private readonly childrenApi = inject(ParentChildrenService);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
   private readonly destroyRef = inject(DestroyRef);
   private readonly photoBag = new PhotoObjectUrlBag();
 
@@ -53,6 +64,7 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
   }
   readonly sexLabel = sexLabel;
   readonly children = signal<ChildSubjectsResponse[]>([]);
+  readonly referents = signal<Readonly<Record<number, boolean>>>({});
   readonly searchQueries = signal<Readonly<Record<number, string>>>({});
   readonly searchGrades = signal<Readonly<Record<number, string>>>({});
   readonly nameSuggestions = signal<Readonly<Record<number, ChildSubjectOffer[]>>>({});
@@ -83,6 +95,23 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
           this.error.set(httpErrorMessage(err, 'Matières indisponibles.'));
         },
       });
+    this.childrenApi
+      .load()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (body) => {
+          const roles: Record<number, boolean> = {};
+          for (const child of body.children ?? []) {
+            if (child.id != null) {
+              roles[child.id] = child.referent === true;
+            }
+          }
+          this.referents.set(roles);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.error.set(httpErrorMessage(err, 'Liste indisponible.'));
+        },
+      });
   }
 
   ngOnDestroy(): void {
@@ -91,6 +120,8 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
     for (const [childId, seq] of this.suggestSeq) this.suggestSeq.set(childId, seq + 1);
     this.photoBag.destroy();
     this.photos.set({});
+    this.unsaved.markClean();
+    this.unsaved.setSaving(false);
   }
 
   photoOf(child: ChildSubjectsResponse): string | null {
@@ -99,6 +130,10 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
       return null;
     }
     return this.photos()[childId] ?? null;
+  }
+
+  isReferent(childId: number): boolean {
+    return this.referents()[childId] === true;
   }
 
   showAge(child: ChildSubjectsResponse): boolean {
@@ -154,10 +189,12 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
       return;
     }
     this.pending.set({ childId, subjectId });
+    this.unsaved.markDirty('Matières');
   }
 
   cancelRemove(): void {
     this.pending.set(null);
+    this.unsaved.markClean();
   }
 
   pendingFor(childId: number | undefined, subjectId: number | undefined): boolean {
@@ -177,16 +214,20 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
     this.searchSeq.set(childId, (this.searchSeq.get(childId) ?? 0) + 1);
     this.searchLoading.update((rows) => ({ ...rows, [childId]: false }));
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     this.api.remove(childId, subjectId).subscribe({
       next: () => {
         this.children.update((rows) => rows.map((child) => child.childId === childId
           ? { ...child, chosen: (child.chosen ?? []).filter((item) => item.subjectId !== subjectId) } : child));
         this.pending.set(null);
         this.saving.set(false);
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
         if (this.searched()[childId]) this.search(childId);
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.error.set(httpErrorMessage(err, 'Retrait impossible.'));
       },
     });

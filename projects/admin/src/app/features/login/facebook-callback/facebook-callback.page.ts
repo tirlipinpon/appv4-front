@@ -3,10 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { ArrivalFrame } from '../../../shared/arrival/arrival-frame';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { landingPath } from '../../../core/auth/space-landing';
+import { ScreenPreferencesService } from '../../../core/screen-preferences/screen-preferences.service';
 import { connectOAuthCallback, type OAuthCallbackCopy } from '../data-access/oauth-callback';
 import { FacebookOAuthService } from '../data-access/facebook-oauth.service';
 
@@ -22,7 +22,7 @@ const FACEBOOK: OAuthCallbackCopy = {
  */
 @Component({
   selector: 'app-facebook-callback-page',
-  imports: [MatToolbarModule, MatCardModule, MatProgressSpinnerModule],
+  imports: [ArrivalFrame, MatCardModule, MatProgressSpinnerModule],
   templateUrl: './facebook-callback.page.html',
   styleUrl: './facebook-callback.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +32,7 @@ export class FacebookCallbackPage implements OnInit {
   private readonly router = inject(Router);
   private readonly facebookOAuth = inject(FacebookOAuthService);
   private readonly auth = inject(AuthService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly message = signal('Connexion Facebook…');
@@ -51,7 +52,7 @@ export class FacebookCallbackPage implements OnInit {
       },
       onSuccess: (token) => {
         this.auth.setToken(token);
-        void this.router.navigateByUrl(landingPath(this.auth.session()));
+        void this.router.navigateByUrl(this.screenPrefs.landingUrlForSession());
       },
       onExchangeError: (error) => {
         void this.router.navigate(['/login'], { queryParams: { error } });

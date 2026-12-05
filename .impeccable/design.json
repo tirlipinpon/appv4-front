@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T06:45:00.000Z",
+  "title": "Design System: appv4 admin",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "neutral",
+        "displayName": "Sol de nuit",
+        "canonical": "#121826",
+        "tonalRamp": ["#070b12", "#0c111a", "#121826", "#1a2434", "#243246", "#3d5168", "#7d93ab", "#d5e0ec"]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Rail",
+        "canonical": "#0e1624",
+        "tonalRamp": ["#05080e", "#0a1018", "#0e1624", "#162033", "#223044", "#3a4e66", "#7a90a8", "#d2deea"]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Carte",
+        "canonical": "#1c283c",
+        "tonalRamp": ["#0c121c", "#141c2c", "#1c283c", "#26344c", "#33445e", "#4c6280", "#8aa0b8", "#d8e2ee"]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Bleu posé",
+        "canonical": "#243044",
+        "tonalRamp": ["#101820", "#1a2432", "#243044", "#304058", "#405472", "#5c7494", "#96abc0", "#dde6f0"]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Brume",
+        "canonical": "#f3f6fb",
+        "tonalRamp": ["#1c2430", "#3a4658", "#5c6c80", "#8a9bb0", "#b7c4d4", "#d5dee8", "#e7edf4", "#f3f6fb"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Brume basse",
+        "canonical": "#c9d6ea",
+        "tonalRamp": ["#1a2433", "#314056", "#4c6078", "#6d849c", "#93a8be", "#b4c4d6", "#c9d6ea", "#eef3f8"]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Bleu pâle",
+        "canonical": "#9eb6f2",
+        "tonalRamp": ["#152038", "#243456", "#3a4f7c", "#5670a8", "#7894d0", "#9eb6f2", "#c5d4f8", "#e8eefc"]
+      },
+      "on-primary": {
+        "role": "neutral",
+        "displayName": "Encre sur le bleu",
+        "canonical": "#0c1424",
+        "tonalRamp": ["#05080e", "#0c1424", "#162033", "#243246", "#3a4e68", "#5c7490", "#8aa0b4", "#d4deea"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Ligne",
+        "canonical": "#3a4a63",
+        "tonalRamp": ["#121820", "#1e2838", "#2c3a50", "#3a4a63", "#526480", "#7488a4", "#a8b8cc", "#e2e8f0"]
+      },
+      "error": {
+        "role": "neutral",
+        "displayName": "Erreur douce",
+        "canonical": "#ffb4ab",
+        "tonalRamp": ["#3a1614", "#5c2824", "#8a4038", "#b85c52", "#d8847a", "#ffb4ab", "#ffd4ce", "#fff0ee"]
+      },
+      "success": {
+        "role": "neutral",
+        "displayName": "Succès doux",
+        "canonical": "#9ed6a4",
+        "tonalRamp": ["#102818", "#1c4028", "#2e5c3c", "#4a8058", "#74b080", "#9ed6a4", "#c8ebcc", "#eef8f0"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Titre de la carte d’arrivée." },
+      "title": { "displayName": "Title", "purpose": "Nom de l’app et étape courante." },
+      "body": { "displayName": "Body", "purpose": "Texte, boutons et champs." },
+      "label": { "displayName": "Label", "purpose": "Label de champ." }
+    },
+    "shadows": [
+      {
+        "name": "carte",
+        "value": "0 10px 24px rgb(8 12 20 / 35%)",
+        "purpose": "Carte d’arrivée au repos."
+      }
+    ],
+    "motion": [
+      {
+        "name": "trail-join",
+        "value": "transform 180ms ease",
+        "purpose": "Le trait entre deux étapes d’arrivée s’allonge. Il est coupé si la personne demande moins de mouvement."
+      }
+    ],
+    "breakpoints": [
+      { "name": "arrival-narrow", "value": "700px" },
+      { "name": "rail-top", "value": "720px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bouton plein",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Action principale, bleu pâle sur encre.",
+      "html": "<button class=\"ds-btn-primary\">Se connecter</button>",
+      "css": ".ds-btn-primary { height: 40px; padding: 0 16px; border: 0; border-radius: 4px; background: #9eb6f2; color: #0c1424; font-family: Roboto, Helvetica Neue, sans-serif; font-size: 1rem; font-weight: 500; cursor: pointer; } .ds-btn-primary:hover { background: #b7c8f6; } .ds-btn-primary:focus-visible { outline: 2px solid #f3f6fb; outline-offset: 2px; }"
+    },
+    {
+      "name": "Bouton contour",
+      "kind": "button",
+      "refersTo": "button-stroked",
+      "description": "Action secondaire, contour bleu pâle.",
+      "html": "<button class=\"ds-btn-stroked\">Google</button>",
+      "css": ".ds-btn-stroked { height: 40px; padding: 0 16px; border: 1px solid #9eb6f2; border-radius: 4px; background: transparent; color: #9eb6f2; font-family: Roboto, Helvetica Neue, sans-serif; font-size: 1rem; font-weight: 500; cursor: pointer; } .ds-btn-stroked:hover { background: #243044; } .ds-btn-stroked:focus-visible { outline: 2px solid #9eb6f2; outline-offset: 2px; }"
+    },
+    {
+      "name": "Carte",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Surface de travail, plus claire que le sol.",
+      "html": "<article class=\"ds-card\"><h2>Connexion</h2></article>",
+      "css": ".ds-card { width: min(100%, 30rem); padding: 16px; border: 1px solid #3a4a63; border-radius: 12px; background: #1c283c; color: #f3f6fb; box-shadow: 0 10px 24px rgb(8 12 20 / 35%); font-family: Roboto, Helvetica Neue, sans-serif; } .ds-card h2 { margin: 0 0 8px; font-size: 2.25rem; font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; } .ds-card p { margin: 0; color: #c9d6ea; }"
+    },
+    {
+      "name": "Champ",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Champ outlined, label en brume basse.",
+      "html": "<label class=\"ds-field\"><span>Email</span><input type=\"email\" value=\"\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; color: #c9d6ea; font-family: Roboto, Helvetica Neue, sans-serif; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; } .ds-field input { height: 40px; padding: 0 16px; border: 1px solid #3a4a63; border-radius: 4px; background: transparent; color: #f3f6fb; font: 400 1rem Roboto, Helvetica Neue, sans-serif; letter-spacing: 0; } .ds-field input:focus { outline: none; border-color: #9eb6f2; } .ds-field:focus-within span { color: #9eb6f2; }"
+    },
+    {
+      "name": "Fil d’arrivée",
+      "kind": "nav",
+      "refersTo": "button-stroked",
+      "description": "Étapes déjà ouvertes, la courante en bleu pâle.",
+      "html": "<nav class=\"ds-trail\" aria-label=\"Mot de passe oublié\"><a href=\"#\">Connexion</a><span class=\"ds-join\"></span><span class=\"ds-now\"><i></i>Mot de passe oublié</span></nav>",
+      "css": ".ds-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: Roboto, Helvetica Neue, sans-serif; } .ds-trail a { color: #c9d6ea; font-size: 1rem; font-weight: 500; text-decoration: none; } .ds-trail a:hover { color: #f3f6fb; } .ds-trail a:focus-visible { outline: 2px solid #9eb6f2; outline-offset: 3px; } .ds-join { width: 1.25rem; height: 1px; background: #3a4a63; } .ds-now { display: inline-flex; align-items: center; gap: 8px; color: #9eb6f2; font-size: 1.375rem; font-weight: 500; } .ds-now i { width: 0.45rem; height: 0.45rem; border-radius: 999px; background: #9eb6f2; }"
+    },
+    {
+      "name": "Rail d’espace",
+      "kind": "nav",
+      "refersTo": "button-stroked",
+      "description": "Barre latérale, seulement une fois l’espace ouvert.",
+      "html": "<aside class=\"ds-rail\"><strong>appv4</strong><a class=\"is-active\" href=\"#\">Enfants</a><a href=\"#\">Compte</a></aside>",
+      "css": ".ds-rail { display: flex; flex-direction: column; gap: 4px; width: 15.5rem; padding: 16px 12px; background: #0e1624; color: #c9d6ea; font-family: Roboto, Helvetica Neue, sans-serif; } .ds-rail strong { margin: 0 8px 12px; color: #f3f6fb; font-size: 1.375rem; font-weight: 500; } .ds-rail a { padding: 10px 12px; border-radius: 4px; color: #c9d6ea; font-size: 1rem; text-decoration: none; } .ds-rail a:hover { background: #182232; color: #f3f6fb; } .ds-rail a.is-active { background: #243044; color: #9eb6f2; } .ds-rail a:focus-visible { outline: 2px solid #9eb6f2; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Le bureau de nuit",
+    "overview": "L’admin est une pièce déjà allumée. Le sol est bleu nuit, le travail se pose sur une carte un peu plus claire, et un seul bleu pâle marque l’action en cours. La même pièce sert au parent, au professeur et à l’admin. Avant l’entrée, il n’y a pas de barre latérale. Une fois dedans, la barre reste à gauche et le contenu commence après elle.\n\nLa voix est celle d’un outil de bureau, pas d’un jeu. Roboto, peu de tailles, des cartes alignées, des boutons Material. Le bleu pâle ne décore pas : il dit où cliquer et quelle étape est la courante.\n\nL’app enfant (Nunito, violet #7c5cff, thème .theme-learn) est un autre système. Le contrat clair de design/tokens.json (#1a3d7c sur #f5f7fb) est la base partagée ; l’admin de nuit le remplace dès qu’une page porte l’en-tête d’espace ou le cadre d’arrivée.",
+    "keyCharacteristics": [
+      "Un seul accent, le bleu pâle #9eb6f2, sur un fond #121826.",
+      "La profondeur vient du ton des surfaces, plus une ombre courte sous la carte.",
+      "La barre latérale n’existe que dans un espace ouvert.",
+      "Les textes d’écran viennent du produit. Ce fichier ne donne pas de libellés."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Le bleu pâle est la seule couleur d’action. Le violet de l’app enfant et le bleu marine du contrat clair ne s’invitent pas dans l’admin de nuit.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do reprendre les variables de nuit dès qu’une page admin est un espace ou une arrivée.",
+      "Do garder le bleu pâle pour l’action principale et l’étape courante.",
+      "Do utiliser Roboto 300, 400 ou 500."
+    ],
+    "donts": [
+      "Don't poser la barre latérale sur une page d’arrivée.",
+      "Don't utiliser Nunito, le violet #7c5cff, ou le fond clair #f5f7fb dans l’admin de nuit.",
+      "Don't inventer un libellé, un compteur ou une couleur d’état absents du produit."
+    ]
+  }
+}

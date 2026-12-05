@@ -1,40 +1,118 @@
 .parent-projet {
   margin-top: 0.85rem;
-  padding: 0.75rem 0.85rem;
-  border-radius: 0.75rem;
-  background: #f3f6fb;
+  padding: 0.7rem 0.75rem;
+  border-radius: 8px;
+  background: var(--app-surface);
+  color: var(--app-text);
 }
 
 .parent-projet-head h3 {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.55rem;
   font-size: 1rem;
+  font-weight: 600;
+  color: var(--app-text);
 }
 
 .parent-projet-status,
 .parent-projet-error,
-.parent-projet-offer,
-.parent-projet-state {
+.parent-projet-offer {
   margin: 0 0 0.45rem;
 }
 
 .parent-projet-error {
-  color: #b42318;
+  color: var(--app-error);
 }
 
-.parent-projet-actions,
-.parent-projet-fil {
+.parent-projet-offer {
+  color: var(--app-text);
+}
+
+.parent-projet-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+  margin-bottom: 0.45rem;
 }
 
-.parent-projet-closed {
+.parent-projet-list {
   list-style: none;
-  margin: 0.6rem 0 0;
+  margin: 0.35rem 0 0;
   padding: 0;
   display: grid;
+  gap: 0.45rem;
+}
+
+.parent-projet-item {
+  border: 1px solid var(--app-outline);
+  border-radius: 8px;
+  background: var(--app-surface-card);
+  padding: 0.55rem 0.7rem;
+}
+
+.parent-projet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+  cursor: pointer;
+  color: var(--app-text);
+}
+
+.parent-projet-bar:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.parent-projet-when {
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text-muted);
+}
+
+.parent-projet-state {
+  margin: 0;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.parent-projet-idea {
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--app-text);
+}
+
+.parent-projet-body {
+  display: grid;
   gap: 0.55rem;
+  margin-top: 0.7rem;
+}
+
+.parent-projet-body button {
+  justify-self: start;
+}
+
+.parent-projet-body dl {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.parent-projet-body dl div {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.parent-projet-body dt {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--app-text-muted);
+}
+
+.parent-projet-body dd,
+.parent-projet-body p {
+  margin: 0;
+  color: var(--app-text);
 }
 
 .parent-projet-image {

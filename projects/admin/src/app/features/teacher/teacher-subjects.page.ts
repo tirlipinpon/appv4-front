@@ -18,6 +18,7 @@ import type {
   TeacherTransferInviteItem,
 } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { SubjectIconPickerComponent } from '../../shared/subject-icons/subject-icon-picker.component';
 import { SubjectIconViewComponent } from '../../shared/subject-icons/subject-icon-view.component';
@@ -129,6 +130,7 @@ const COLLEAGUE_REQUIRED = 'Choisis un collègue.';
 export class TeacherSubjectsPage implements OnInit {
   private readonly api = inject(TeacherSubjectsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
   /** Ignore les réponses d'un reload plus ancien (invitations / alertes). */
   private reloadSeq = 0;
 
@@ -368,6 +370,7 @@ export class TeacherSubjectsPage implements OnInit {
     if (this.shareAskedKey() === key) {
       this.shareAskedKey.set(null);
     }
+    this.markSubjectsDirty();
   }
 
   /** Teinte API de la matière, seulement si c'est un code #rrggbb. */
@@ -409,6 +412,7 @@ export class TeacherSubjectsPage implements OnInit {
     this.clearGradeError(schoolId, grade);
     this.error.set(null);
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     this.api
       .create({
         schoolId,
@@ -417,12 +421,15 @@ export class TeacherSubjectsPage implements OnInit {
       })
       .subscribe({
       next: () => {
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
         this.clearReuse(schoolId, grade);
-        this.onDraft(schoolId, grade, '');
+        this.drafts.update((current) => ({ ...current, [this.gradeKey(schoolId, grade)]: '' }));
         this.reload();
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.setGradeError(schoolId, grade, httpErrorMessage(err, 'Ajout impossible.'));
         if (typeof err.error?.code === 'string') {
           const key = this.gradeKey(schoolId, grade);
@@ -536,14 +543,18 @@ export class TeacherSubjectsPage implements OnInit {
     this.clearGradeError(schoolId, grade);
     this.error.set(null);
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     this.api.restore({ schoolId, grade, name: raw.trim() }).subscribe({
       next: () => {
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
         this.clearReuse(schoolId, grade);
-        this.onDraft(schoolId, grade, '');
+        this.drafts.update((current) => ({ ...current, [this.gradeKey(schoolId, grade)]: '' }));
         this.reload();
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.setGradeError(schoolId, grade, httpErrorMessage(err, 'Réactivation impossible.'));
       },
     });
@@ -565,9 +576,14 @@ export class TeacherSubjectsPage implements OnInit {
     if (current != null) {
       this.clearSubjectError(current);
     }
+    this.markSubjectsDirty();
   }
 
-  cancelRename(): void {
+  async cancelRename(): Promise<void> {
+    const allow = await this.unsaved.confirmLeave();
+    if (!allow) {
+      return;
+    }
     this.renamingId.set(null);
     this.renameDraft.set('');
   }
@@ -584,10 +600,16 @@ export class TeacherSubjectsPage implements OnInit {
     this.clearSubjectError(subjectId);
     this.error.set(null);
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     this.api.rename(subjectId, { name: this.renameDraft().trim() }).subscribe({
-      next: () => this.reload(),
+      next: () => {
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
+        this.reload();
+      },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.setSubjectError(subjectId, httpErrorMessage(err, 'Renommage impossible.'));
       },
     });
@@ -1144,6 +1166,10 @@ export class TeacherSubjectsPage implements OnInit {
       delete next[subjectId];
       return next;
     });
+  }
+
+  private markSubjectsDirty(): void {
+    this.unsaved.markDirty('Matières');
   }
 }
 

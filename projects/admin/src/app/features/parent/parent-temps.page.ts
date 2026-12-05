@@ -8,6 +8,7 @@ import type {
   PlafondResponse,
 } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { JourneeMonthComponent } from '../../shared/journee-month/journee-month.component';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { ParentChildrenService } from './data-access/parent-children.service';
@@ -28,6 +29,7 @@ import { ParentTempsEvolution } from './parent-temps-evolution';
 export class ParentTempsPage implements OnInit {
   private readonly childrenApi = inject(ParentChildrenService);
   private readonly sejoursApi = inject(ParentSejourService);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
 
   readonly children = signal<ParentChildResponse[]>([]);
   readonly selectedId = signal<number | null>(null);
@@ -118,6 +120,7 @@ export class ParentTempsPage implements OnInit {
     const target = event.target;
     if (target instanceof HTMLInputElement) {
       this.draft.set(target.value);
+      this.unsaved.markDirty('Temps');
     }
   }
 
@@ -147,9 +150,17 @@ export class ParentTempsPage implements OnInit {
       return;
     }
     this.error.set(null);
+    this.unsaved.setSaving(true);
     this.sejoursApi.save(childId, body).subscribe({
-      next: (plafond) => this.apply(childId, plafond),
-      error: (err: HttpErrorResponse) => this.error.set(httpErrorMessage(err, 'Temps indisponible.')),
+      next: (plafond) => {
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
+        this.apply(childId, plafond);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.unsaved.setSaving(false);
+        this.error.set(httpErrorMessage(err, 'Temps indisponible.'));
+      },
     });
   }
 

@@ -1,0 +1,25 @@
+<div class="page page-arrival">
+  <header class="bar"><span>appv4</span></header>
+  @if (step() && steps().length > 0) {
+    <nav class="trail" [attr.aria-label]="currentTitle()">
+      <ol>
+        @for (node of steps(); track node.path; let last = $last) {
+          <li [class.past]="!last">
+            @if (!last) {
+              <a [routerLink]="node.path" [queryParams]="node.queryParams">{{ node.title }}</a>
+              <span class="join" aria-hidden="true"></span>
+            } @else {
+              <span class="now">
+                <span class="dot" aria-hidden="true"></span>
+                <span aria-current="step">{{ node.title }}</span>
+              </span>
+            }
+          </li>
+        }
+      </ol>
+    </nav>
+  }
+  <main class="content content-center">
+    <ng-content />
+  </main>
+</div>

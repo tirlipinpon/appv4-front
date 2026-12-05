@@ -232,6 +232,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/admin/ai/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remplacer la clé d'un branchement */
+        put: operations["replaceAiConnectionKey"];
+        post?: never;
+        /** Supprimer un branchement */
+        delete: operations["deleteAiConnection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/ai/connections/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marquer le branchement de repli */
+        put: operations["markAiConnectionDefault"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ext/avatar": {
         parameters: {
             query?: never;
@@ -518,6 +553,26 @@ export interface paths {
         put?: never;
         /** Fermer une alerte de désactivation */
         post: operations["dismissTeacherSubjectDeactivateNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/schools/address-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find directory schools from a typed address
+         * @description Validates the address with Google on the server, then returns at most 8 schools of the chosen country with the same postal code and city, on the same street (house number ignored). NEEDS_CONFIRMATION: show `address` and call again with `confirmed: true`. UNAVAILABLE: address validation cannot be used now; name search still works. Never creates a school.
+         */
+        post: operations["matchSchoolsByAddress"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1419,6 +1474,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/teacher/students/{childId}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire l'analyse forces et faiblesses d'un élève */
+        get: operations["readTeacherStudentInsights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/int/teacher/question-gamification": {
         parameters: {
             query?: never;
@@ -1477,8 +1549,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search the school directory */
+        /**
+         * Search the school directory
+         * @description Case and accent insensitive match on the name, within one country. Never calls Google.
+         */
         get: operations["searchSchools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/schools/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Countries present in the school directory
+         * @description Distinct countries of the directory, sorted by name. Empty when the directory is empty.
+         */
+        get: operations["listSchoolCountries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1623,6 +1718,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/parent/children/{childId}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire l'analyse forces et faiblesses d'un enfant */
+        get: operations["readParentChildInsights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/int/parent/children/transferts": {
         parameters: {
             query?: never;
@@ -1751,6 +1863,26 @@ export interface paths {
         };
         /** Lister les demandes professeur (pending, approved, revoked), lecture bornée */
         get: operations["listTeacherRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/admin/parents/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Proposer des parents par nom affiché
+         * @description Recherche un fragment contigu du nom affiché, sans tenir compte de la casse, des accents ni des espaces en début et fin de saisie. L'email n'est pas recherché.
+         */
+        get: operations["suggestAdminParents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2594,12 +2726,24 @@ export interface components {
             model?: string;
             active?: boolean;
             consigne?: string;
+            warning?: string;
         };
         ConsigneRequest: {
             consigne?: string;
         };
         ActiveRouteRequest: {
             active?: boolean;
+        };
+        ReplaceKeyRequest: {
+            apiKey?: string;
+        };
+        ConnexionResponse: {
+            /** Format: int64 */
+            id?: number;
+            provider?: string;
+            model?: string;
+            testSucceeded?: boolean;
+            defaultMarked?: boolean;
         };
         AvatarPinRequest: {
             zoneCode?: string;
@@ -2769,6 +2913,41 @@ export interface components {
             /** @description Co-profs à désactiver aussi (créateur uniquement) */
             alsoUserIds?: number[];
         };
+        SchoolAddressMatchRequest: {
+            /** @description Country chosen in the picker, one of listSchoolCountries */
+            country: string;
+            /** @description Address as typed, in envelope order */
+            addressLines: string[];
+            /** @description The adult accepted the normalised address returned with NEEDS_CONFIRMATION */
+            confirmed?: boolean;
+        };
+        SchoolAddressMatchResponse: {
+            /** @enum {string} */
+            status: "NEEDS_CONFIRMATION" | "RESOLVED" | "INCOMPLETE" | "UNAVAILABLE";
+            /** @description Normalised address; absent when UNAVAILABLE */
+            address?: components["schemas"]["SchoolNormalizedAddress"];
+            /** @description At most 8 schools; empty unless RESOLVED with a match */
+            schools: components["schemas"]["SchoolOption"][];
+        };
+        SchoolNormalizedAddress: {
+            formattedAddress: string;
+            /** @description Street name without house number */
+            street: string;
+            postalCode: string;
+            city: string;
+            /** @description CLDR region code returned by Google, e.g. BE */
+            regionCode: string;
+        };
+        SchoolOption: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            country?: string;
+            street?: string;
+            postalCode?: string;
+            city?: string;
+            grades?: string[];
+        };
         AddChildSubjectRequest: {
             /** Format: int64 */
             childId?: number;
@@ -2815,6 +2994,10 @@ export interface components {
             messages?: string[];
             stopPhrase?: string;
             validated?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            idea?: string;
+            stateLabel?: string;
         };
         Fil: {
             /** Format: int64 */
@@ -2829,6 +3012,12 @@ export interface components {
             notice?: string;
             images?: string[];
             messages?: string[];
+            /** Format: date-time */
+            createdAt?: string;
+            idea?: string;
+            stateLabel?: string;
+            stepLabel?: string;
+            attenduLabel?: string;
         };
         PackFil: {
             idea?: string;
@@ -2951,12 +3140,6 @@ export interface components {
             provider?: string;
             model?: string;
             apiKey?: string;
-        };
-        ConnexionResponse: {
-            /** Format: int64 */
-            id?: number;
-            provider?: string;
-            model?: string;
         };
         EssaiResponse: {
             success?: boolean;
@@ -3294,6 +3477,40 @@ export interface components {
             currentMonth?: boolean;
             journees?: components["schemas"]["JourneeItem"][];
         };
+        AnalyseBodyResponse: {
+            subjects?: components["schemas"]["AnalyseSubjectResponse"][];
+        };
+        AnalyseFormStatResponse: {
+            formLabel?: string;
+            /** Format: int32 */
+            passedCount?: number;
+            /** Format: int32 */
+            failedCount?: number;
+        };
+        AnalysePhraseResponse: {
+            text?: string;
+        };
+        AnalyseSubjectResponse: {
+            subjectLabel?: string;
+            /** Format: int32 */
+            successPercent?: number;
+            /** Format: int32 */
+            passedCount?: number;
+            /** Format: int32 */
+            failedCount?: number;
+            forms?: components["schemas"]["AnalyseFormStatResponse"][];
+            strengths?: components["schemas"]["AnalysePhraseResponse"][];
+            weaknesses?: components["schemas"]["AnalysePhraseResponse"][];
+        };
+        ChildAnalyseResponse: {
+            availableWindows?: components["schemas"]["WindowOptionResponse"][];
+            selectedWindow?: string;
+            analyse?: components["schemas"]["AnalyseBodyResponse"];
+        };
+        WindowOptionResponse: {
+            code?: string;
+            label?: string;
+        };
         TeacherQuestionDifficultyItem: {
             code?: string;
             label?: string;
@@ -3349,17 +3566,13 @@ export interface components {
             followerWarning?: string;
             followerNames?: string[];
         };
-        SchoolOption: {
-            /** Format: int64 */
-            id?: number;
-            name?: string;
-            country?: string;
-            grades?: string[];
-        };
         SchoolPage: {
             schools?: components["schemas"]["SchoolOption"][];
             /** Format: int64 */
             nextCursor?: number;
+        };
+        SchoolCountries: {
+            countries?: string[];
         };
         ChildSubjectsResponse: {
             /** Format: int64 */
@@ -3548,6 +3761,12 @@ export interface components {
         TeacherRequestListResponse: {
             requests?: components["schemas"]["TeacherRequestItem"][];
             truncated?: boolean;
+        };
+        AdminParentSuggestionItem: {
+            /** Format: int64 */
+            parentUserId: number;
+            displayName: string;
+            email: string;
         };
         HumeurChoiceListResponse: {
             choices?: components["schemas"]["HumeurChoiceItem"][];
@@ -5410,6 +5629,74 @@ export interface operations {
             };
         };
     };
+    replaceAiConnectionKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnexionResponse"];
+                };
+            };
+        };
+    };
+    deleteAiConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markAiConnectionDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnexionResponse"];
+                };
+            };
+        };
+    };
     readChildAvatar: {
         parameters: {
             query?: never;
@@ -6238,6 +6525,48 @@ export interface operations {
             };
             /** @description Alerte introuvable */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    matchSchoolsByAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolAddressMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Validation outcome, normalised address and matching schools */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SchoolAddressMatchResponse"];
+                };
+            };
+            /** @description Missing country or address lines, or text too long */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Token is neither in the parent nor the teacher space */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8013,6 +8342,48 @@ export interface operations {
             };
         };
     };
+    readTeacherStudentInsights: {
+        parameters: {
+            query?: {
+                window?: string;
+            };
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fenêtres disponibles et analyse éventuelle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChildAnalyseResponse"];
+                };
+            };
+            /** @description Le jeton n'est pas dans l'espace professeur */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Cet élève n'est pas dans tes classes */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
     getTeacherQuestionGamification: {
         parameters: {
             query?: never;
@@ -8109,6 +8480,7 @@ export interface operations {
                 country?: string;
                 query?: string;
                 afterId?: number;
+                /** @description Page size; the school picker asks for 8. Capped at 40. */
                 limit?: number;
             };
             header?: never;
@@ -8117,13 +8489,51 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Matching schools with street, postal code and city */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "*/*": components["schemas"]["SchoolPage"];
+                };
+            };
+            /** @description Token is neither in the parent nor the teacher space */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    listSchoolCountries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Countries the picker can offer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SchoolCountries"];
+                };
+            };
+            /** @description Token is neither in the parent nor the teacher space */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
                 };
             };
         };
@@ -8383,6 +8793,48 @@ export interface operations {
             };
         };
     };
+    readParentChildInsights: {
+        parameters: {
+            query?: {
+                window?: string;
+            };
+            header?: never;
+            path: {
+                childId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fenêtres disponibles et analyse éventuelle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChildAnalyseResponse"];
+                };
+            };
+            /** @description Le jeton n'est pas dans l'espace parent */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Cet enfant est introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
     listChildTransfers: {
         parameters: {
             query?: never;
@@ -8560,6 +9012,44 @@ export interface operations {
                 };
             };
             /** @description Le compte n'est pas admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    suggestAdminParents: {
+        parameters: {
+            query?: {
+                query?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Au plus 20 parents, par nom affiché croissant puis identifiant croissant. Une saisie vide, composée uniquement d'espaces ou sans correspondance renvoie []. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminParentSuggestionItem"][];
+                };
+            };
+            /** @description Jeton absent ou invalide */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Réservé à l'admin */
             403: {
                 headers: {
                     [name: string]: unknown;

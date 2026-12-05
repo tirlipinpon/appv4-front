@@ -21,7 +21,11 @@
 
         @for (school of schools(); track school.schoolId) {
           <section class="school">
-            <details class="school-toggle">
+            <details
+              class="school-toggle"
+              [open]="schoolOpen(school.schoolId)"
+              (toggle)="onSchoolToggle(school.schoolId, $event)"
+            >
               <summary class="school-name">
                 @if (school.curriculumLabel) {
                   <span class="school-country">{{ school.curriculumLabel }}</span>
@@ -35,7 +39,11 @@
                 @if (grade.students.length === 0) {
                   <p class="count">{{ grade.countLabel }}</p>
                 } @else {
-                  <details class="student-list">
+                  <details
+                    class="student-list"
+                    [open]="gradeOpen(school.schoolId, grade.grade)"
+                    (toggle)="onGradeToggle(school.schoolId, grade.grade, $event)"
+                  >
                     <summary>
                       <span class="summary-row">
                         <span class="list-label">Liste élèves</span>

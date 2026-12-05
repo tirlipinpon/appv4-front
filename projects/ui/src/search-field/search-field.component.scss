@@ -1,0 +1,65 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ui-search-field {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.6rem;
+  border-radius: 999px;
+  padding: 0 0.9rem;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+}
+
+.ui-search-field-loupe {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+}
+
+.ui-search-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+
+.ui-search-field input::placeholder {
+  color: color-mix(in srgb, currentColor 55%, transparent);
+  font-weight: 600;
+}
+
+.ui-search-field input:focus {
+  outline: none;
+}
+
+.ui-search-field:focus-within {
+  outline: 2px solid color-mix(in srgb, currentColor 70%, transparent);
+  outline-offset: 2px;
+}
+
+.ui-search-field-reset {
+  width: 1.8rem;
+  height: 1.8rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.ui-search-field-reset svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}

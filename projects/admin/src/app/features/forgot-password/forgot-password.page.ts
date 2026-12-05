@@ -6,7 +6,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { ARRIVAL } from '../../shared/arrival/arrival-steps';
+import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 
 import { ForgotPasswordService } from './data-access/forgot-password.service';
 import { EMAIL_FORMAT_MESSAGE, isPlausibleEmail } from '../../shared/email-format/email-format';
@@ -21,7 +22,7 @@ import { httpErrorMessage } from '../../shared/http-error-message/http-error-mes
   imports: [
     FormsModule,
     RouterLink,
-    MatToolbarModule,
+    ArrivalFrame,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
@@ -32,6 +33,7 @@ import { httpErrorMessage } from '../../shared/http-error-message/http-error-mes
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForgotPasswordPage {
+  protected readonly arrival = ARRIVAL.forgot;
   private readonly api = inject(ForgotPasswordService);
 
   readonly email = signal('');

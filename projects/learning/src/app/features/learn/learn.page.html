@@ -5,53 +5,17 @@
     <p class="learn-library-status learn-library-error" role="alert" data-testid="learn-error">{{ message }}</p>
   } @else {
     <div class="learn-library-section-head">
-      <label class="learn-search">
-        <svg
-          class="learn-search-loupe"
-          data-testid="learn-search-loupe"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2" />
-          <path
-            d="M16 16l5 5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-          />
-        </svg>
-        <input
-          type="text"
-          aria-label="Chercher une matière"
-          placeholder="Chercher une matière"
-          autocomplete="off"
-          data-testid="learn-search"
-          [value]="query()"
-          (input)="onInput($event)"
-          (keydown)="onKeydown($event)"
-        />
-      </label>
+      <app-search-field
+        class="learn-search"
+        testId="learn-search"
+        ariaLabel="Chercher une matière"
+        placeholder="Chercher une matière"
+        [value]="query()"
+        (valueChange)="query.set($event)"
+        (cleared)="clear()"
+        (enter)="onEnter()"
+      />
       <div class="learn-search-meta">
-        @if (typed()) {
-          <button
-            type="button"
-            class="learn-search-reset"
-            data-testid="learn-search-reset"
-            aria-label="Effacer la recherche"
-            (click)="clear()"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M6 6l12 12M18 6L6 18"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-              />
-            </svg>
-          </button>
-        }
         <span data-testid="learn-subject-total">{{ totalLabel() }}</span>
       </div>
     </div>

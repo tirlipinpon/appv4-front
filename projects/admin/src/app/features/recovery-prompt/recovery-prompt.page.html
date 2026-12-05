@@ -1,12 +1,7 @@
-<div class="page">
-  <mat-toolbar color="primary">
-    <span>appv4</span>
-  </mat-toolbar>
-
-  <main class="content content-center">
+<app-arrival-frame [step]="arrival">
     <mat-card class="card">
       <mat-card-header>
-        <mat-card-title>Ton téléphone et ton mail de contact</mat-card-title>
+        <mat-card-title>{{ arrival.title }}</mat-card-title>
       </mat-card-header>
       <mat-card-content>
         @if (sentence()) {
@@ -74,5 +69,4 @@
         </button>
       </mat-card-actions>
     </mat-card>
-  </main>
-</div>
+</app-arrival-frame>
