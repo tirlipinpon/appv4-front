@@ -40,6 +40,7 @@ import type {
   TransferResponse,
 } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { SchoolCatalogService } from '../../core/api/school-catalog.service';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { SchoolAddressQuery, SchoolPickerComponent } from '../../shared/school-picker/school-picker.component';
@@ -96,6 +97,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   private addressSearchSeq = 0;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
   private readonly photoCropper = viewChild(ImageCropperComponent);
 
   readonly avatars = CHILD_AVATARS;
@@ -350,7 +352,14 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.formOpen.set(true);
   }
 
-  closeForm(): void {
+  async closeForm(): Promise<void> {
+    if (!this.formOpen()) {
+      return;
+    }
+    const allow = await this.unsaved.confirmLeave();
+    if (!allow) {
+      return;
+    }
     this.formOpen.set(false);
     this.error.set(null);
     this.resetForm();
@@ -359,8 +368,33 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   closeFormOnEscape(): void {
     if (this.formOpen()) {
-      this.closeForm();
+      void this.closeForm();
     }
+  }
+
+  onFirstNameChange(value: string): void {
+    this.firstName.set(value);
+    this.markChildFormDirty();
+  }
+
+  onLastNameChange(value: string): void {
+    this.lastName.set(value);
+    this.markChildFormDirty();
+  }
+
+  onSexChange(value: string | null): void {
+    this.sex.set(value);
+    this.markChildFormDirty();
+  }
+
+  onGradeChange(value: string | null): void {
+    this.grade.set(value);
+    this.markChildFormDirty();
+  }
+
+  onLinkKindChange(value: string): void {
+    this.link.set(value);
+    this.markChildFormDirty();
   }
 
   onLinkTarget(childId: number | null): void {
@@ -387,6 +421,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.link() !== 'AUCUN' && !choices.some((item) => item.code === this.link())) {
       this.link.set('');
     }
+    this.markChildFormDirty();
   }
 
   /** Vrai si l'enfant choisi dans Modifier a déjà un lien avec la fiche en cours. */
@@ -449,18 +484,22 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     const value = (event.target as HTMLInputElement).value;
     this.inviteEmails.update((current) => ({ ...current, [id]: value }));
+    this.unsaved.markDirty('Invitation');
   }
 
   onShareEmail(event: Event): void {
     this.shareEmail.set((event.target as HTMLInputElement).value);
+    this.unsaved.markDirty('Partage');
   }
 
   onShareFirstName(event: Event): void {
     this.shareFirstName.set((event.target as HTMLInputElement).value);
+    this.unsaved.markDirty('Partage');
   }
 
   onShareLastName(event: Event): void {
     this.shareLastName.set((event.target as HTMLInputElement).value);
+    this.unsaved.markDirty('Partage');
   }
 
   holdersFor(child: ParentChildResponse): FicheHolderResponse[] {
@@ -486,6 +525,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     const value = (event.target as HTMLInputElement).value;
     this.transferMessages.update((current) => ({ ...current, [id]: value }));
+    this.unsaved.markDirty('Transfert');
   }
 
   outgoingTransfers(child: ParentChildResponse): TransferResponse[] {
@@ -500,7 +540,10 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     const chosen = Number(this.transferHolderValue(child) || holderId);
     this.api.startTransfer(id, chosen, this.transferMessage(child)).subscribe({
-      next: () => this.reload(),
+      next: () => {
+        this.unsaved.markClean();
+        this.reload();
+      },
       error: (err: HttpErrorResponse) => this.error.set(this.message(err, 'Transfert impossible.')),
     });
   }
@@ -525,6 +568,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     const value = (event.target as HTMLSelectElement).value;
     this.transferHolderIds.update((current) => ({ ...current, [id]: value }));
+    this.unsaved.markDirty('Transfert');
   }
 
   acceptTransfer(transfer: TransferResponse): void {
@@ -560,6 +604,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   sendShareRequest(): void {
     this.api.requestShare(this.shareEmail(), this.shareFirstName(), this.shareLastName()).subscribe({
       next: (receipt) => {
+        this.unsaved.markClean();
         this.shareNotice.set(receipt.message ?? null);
         this.reload();
       },
@@ -594,6 +639,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     this.api.invite(id, this.inviteEmail(child)).subscribe({
       next: (receipt) => {
+        this.unsaved.markClean();
         this.inviteNotice.set(receipt.message ?? null);
         this.inviteNoticeChildId.set(id);
         this.reload();
@@ -615,7 +661,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
 
   askRemove(child: ParentChildResponse): void {
     if (this.editingId() === child.id) {
-      this.closeForm();
+      void this.closeForm();
     }
     this.pendingKind.set('hide');
     this.pendingChildId.set(child.id ?? null);
@@ -658,7 +704,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.api.remove(id).subscribe({
       next: () => {
         if (this.editingId() === id) {
-          this.closeForm();
+          void this.closeForm();
         }
         this.clearPending();
         this.reload();
@@ -674,6 +720,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.pickedSchool.set(null);
     this.grade.set(null);
     this.resetSchoolSearch();
+    this.markChildFormDirty();
   }
 
   onSchoolNameSearch(query: string): void {
@@ -717,12 +764,14 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.pickedSchool.set(school);
     this.schools.update((schools) => [...schools.filter((item) => item.id !== school.id), school]);
     this.syncGrade();
+    this.markChildFormDirty();
   }
 
   onSchoolCleared(): void {
     this.schoolId.set(null);
     this.pickedSchool.set(null);
     this.syncGrade();
+    this.markChildFormDirty();
   }
 
   onAgeInput(event: Event): void {
@@ -741,6 +790,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     const value = (event.target as HTMLInputElement).value;
     this.interestDraft.set(value);
     this.scheduleInterestQuery(value);
+    this.markChildFormDirty();
   }
 
   addInterest(event: Event): void {
@@ -763,6 +813,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.error() === INTEREST_LIMIT) {
       this.error.set(null);
     }
+    this.markChildFormDirty();
   }
 
   editInterest(index: number): void {
@@ -776,6 +827,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.error() === INTEREST_LIMIT) {
       this.error.set(null);
     }
+    this.markChildFormDirty();
   }
 
   removeInterest(index: number): void {
@@ -783,6 +835,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.error() === INTEREST_LIMIT) {
       this.error.set(null);
     }
+    this.markChildFormDirty();
   }
 
   pickInterest(word: string): void {
@@ -799,6 +852,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     if (this.error() === INTEREST_LIMIT) {
       this.error.set(null);
     }
+    this.markChildFormDirty();
   }
 
   chooseAvatar(code: string): void {
@@ -808,6 +862,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.keptPreviewBeforeCrop = null;
     this.keepPhoto.set(false);
     this.dismissCrop();
+    this.markChildFormDirty();
   }
 
   async onPhoto(event: Event): Promise<void> {
@@ -864,6 +919,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       this.keptPreviewBeforeCrop = null;
       this.dismissCrop();
       this.error.set(null);
+      this.markChildFormDirty();
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : PHOTO_NOT_IMAGE);
     }
@@ -885,6 +941,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       return;
     }
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     const request = this.editingId() === null
       ? this.api.add(this.payload())
       : this.api.update(this.editingId()!, this.payload());
@@ -897,6 +954,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
             next: () => this.finishSave(),
             error: (err: HttpErrorResponse) => {
               this.saving.set(false);
+              this.unsaved.setSaving(false);
               this.error.set(this.message(err, 'Enregistrement impossible.'));
             },
           });
@@ -906,6 +964,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.error.set(this.message(err, 'Enregistrement impossible.'));
       },
     });
@@ -923,6 +982,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       return;
     }
     this.ranking.update((rows) => rows.map((row) => row.code === code ? { ...row, checked } : row));
+    this.markChildFormDirty();
   }
 
   private rankingPayload(rows: ParentRankingCase[]) {
@@ -939,6 +999,8 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
 
   private finishSave(): void {
     this.saving.set(false);
+    this.unsaved.setSaving(false);
+    this.unsaved.markClean();
     this.formOpen.set(false);
     this.resetForm();
     this.reload();
@@ -1147,6 +1209,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
     assign(digits);
     this.clearResolvedFieldError();
+    this.markChildFormDirty();
   }
 
   private clearResolvedFieldError(): void {
@@ -1315,5 +1378,19 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
 
   private message(err: HttpErrorResponse, fallback: string): string {
     return httpErrorMessage(err, fallback);
+  }
+
+  private childFormLabel(): string {
+    const prenom = this.firstName().trim();
+    if (this.editingId() === null) {
+      return prenom ? `Enfant — ${prenom}` : 'Nouvel enfant';
+    }
+    return prenom ? `Enfant — ${prenom}` : 'Enfant';
+  }
+
+  private markChildFormDirty(): void {
+    if (this.formOpen()) {
+      this.unsaved.markDirty(this.childFormLabel());
+    }
   }
 }

@@ -12,6 +12,7 @@ import type {
   ParentSubjectsResponse,
 } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { avatarEmoji } from '../../shared/avatars/account-avatars';
 import { PhotoObjectUrlBag } from '../../shared/photos/photo-object-url-bag';
@@ -50,6 +51,7 @@ const SUBJECT_SUGGEST_LIMIT = 8;
 export class ParentSubjectsPage implements OnInit, OnDestroy {
   private readonly api = inject(ChildSubjectsService);
   private readonly childrenApi = inject(ParentChildrenService);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
   private readonly destroyRef = inject(DestroyRef);
   private readonly photoBag = new PhotoObjectUrlBag();
 
@@ -118,6 +120,8 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
     for (const [childId, seq] of this.suggestSeq) this.suggestSeq.set(childId, seq + 1);
     this.photoBag.destroy();
     this.photos.set({});
+    this.unsaved.markClean();
+    this.unsaved.setSaving(false);
   }
 
   photoOf(child: ChildSubjectsResponse): string | null {
@@ -185,10 +189,12 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
       return;
     }
     this.pending.set({ childId, subjectId });
+    this.unsaved.markDirty('Matières');
   }
 
   cancelRemove(): void {
     this.pending.set(null);
+    this.unsaved.markClean();
   }
 
   pendingFor(childId: number | undefined, subjectId: number | undefined): boolean {
@@ -208,16 +214,20 @@ export class ParentSubjectsPage implements OnInit, OnDestroy {
     this.searchSeq.set(childId, (this.searchSeq.get(childId) ?? 0) + 1);
     this.searchLoading.update((rows) => ({ ...rows, [childId]: false }));
     this.saving.set(true);
+    this.unsaved.setSaving(true);
     this.api.remove(childId, subjectId).subscribe({
       next: () => {
         this.children.update((rows) => rows.map((child) => child.childId === childId
           ? { ...child, chosen: (child.chosen ?? []).filter((item) => item.subjectId !== subjectId) } : child));
         this.pending.set(null);
         this.saving.set(false);
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
         if (this.searched()[childId]) this.search(childId);
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
+        this.unsaved.setSaving(false);
         this.error.set(httpErrorMessage(err, 'Retrait impossible.'));
       },
     });

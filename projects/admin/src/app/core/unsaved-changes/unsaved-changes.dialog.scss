@@ -1,0 +1,53 @@
+:host {
+  display: contents;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgb(20 24 28 / 45%);
+}
+
+.dialog {
+  position: fixed;
+  z-index: 1201;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 1.1rem 1.15rem 1rem;
+  border-radius: 0.875rem;
+  background: #fff;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 28%);
+  color: #1a1f24;
+}
+
+.zone {
+  display: inline-block;
+  margin-bottom: 0.55rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #eef3ff;
+  color: #244aa8;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+p {
+  margin: 0 0 1.25rem;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}

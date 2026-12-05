@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 
 import type { HumeurChoiceItem } from '../../../core/api/api-models';
 import { SpaceHeader } from '../../../core/layout/space-header';
+import { UnsavedChangesRegistry } from '../../../core/unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../../shared/http-error-message/http-error-message';
 import { HumeursService } from './data-access/humeurs.service';
 
@@ -20,6 +21,7 @@ import { HumeursService } from './data-access/humeurs.service';
 })
 export class HumeursPage implements OnInit {
   private readonly api = inject(HumeursService);
+  private readonly unsaved = inject(UnsavedChangesRegistry);
 
   readonly choices = signal<HumeurChoiceItem[]>([]);
   readonly icon = signal('');
@@ -39,6 +41,16 @@ export class HumeursPage implements OnInit {
     this.error.set(null);
   }
 
+  onIcon(value: string): void {
+    this.icon.set(value);
+    this.unsaved.markDirty('Humeurs');
+  }
+
+  onWord(value: string): void {
+    this.word.set(value);
+    this.unsaved.markDirty('Humeurs');
+  }
+
   save(): void {
     const body = {
       icon: this.blank(this.icon()),
@@ -47,14 +59,18 @@ export class HumeursPage implements OnInit {
     const id = this.editingId();
     const call = id == null ? this.api.create(body) : this.api.update(id, body);
     this.error.set(null);
+    this.unsaved.setSaving(true);
     call.subscribe({
       next: () => {
+        this.unsaved.setSaving(false);
+        this.unsaved.markClean();
         this.icon.set('');
         this.word.set('');
         this.editingId.set(null);
         this.reload();
       },
       error: (err: HttpErrorResponse) => {
+        this.unsaved.setSaving(false);
         this.error.set(httpErrorMessage(err, "Le choix n'a pas pu être enregistré."));
       },
     });

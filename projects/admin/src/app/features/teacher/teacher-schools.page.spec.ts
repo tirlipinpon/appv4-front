@@ -11,6 +11,7 @@ import type {
   TeacherProfileResponse,
   TeacherRemovalPreviewResponse,
 } from '../../core/api/api-models';
+import { UnsavedChangesRegistry } from '../../core/unsaved-changes/unsaved-changes.registry';
 import { TeacherSchoolsPage } from './teacher-schools.page';
 
 const profileUrl = 'http://localhost:8080/api/int/teacher/profile';
@@ -81,6 +82,7 @@ describe('TeacherSchoolsPage', () => {
     http.expectOne(spacesUrl).flush({ roles: ['teacher'], teacherRequest: 'none' });
     http.expectOne(accountUrl).flush({ displayName: 'Ancien' });
     fixture.detectChanges();
+    TestBed.inject(UnsavedChangesRegistry).markClean();
   });
 
   afterEach(() => {
@@ -233,6 +235,7 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
     http.expectOne(spacesUrl).flush({ roles: ['teacher'], teacherRequest: 'none' });
     http.expectOne(accountUrl).flush({ displayName: 'Ancien' });
     fixture.detectChanges();
+    TestBed.inject(UnsavedChangesRegistry).markClean();
   });
 
   afterEach(() => {
@@ -307,14 +310,16 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
     expect(grades.querySelectorAll('mat-checkbox').length).toBe(2);
   });
 
-  it('annule la modification et retrouve l’école enregistrée', () => {
+  it('annule la modification et retrouve l’école enregistrée', async () => {
     const block = page.blocks()[0];
     page.editSchool(block.key);
     page.onGradeChange(block.key, '1e primaire', { checked: false, source: { checked: false } } as MatCheckboxChange);
     expect(page.blocks()[0].grades).not.toContain('1e primaire');
     http.expectNone(previewUrl);
 
-    page.cancelEdit(block.key);
+    const pending = page.cancelEdit(block.key);
+    TestBed.inject(UnsavedChangesRegistry).leaveWithoutSaving();
+    await pending;
     fixture.detectChanges();
 
     expect(page.blocks()[0].grades).toEqual(['1e primaire', '2e primaire']);
@@ -340,11 +345,13 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
     expect(Boolean(articles[0].compareDocumentPosition(articles[1]) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
   });
 
-  it('annule une école nouvelle sans l’enregistrer', () => {
+  it('annule une école nouvelle sans l’enregistrer', async () => {
     page.addSchool();
     expect(page.blocks().length).toBe(2);
 
-    page.cancelEdit(page.blocks()[1].key);
+    const pending = page.cancelEdit(page.blocks()[1].key);
+    TestBed.inject(UnsavedChangesRegistry).leaveWithoutSaving();
+    await pending;
 
     expect(page.blocks().length).toBe(1);
     expect(page.blocks()[0].schoolId).toBe(1);

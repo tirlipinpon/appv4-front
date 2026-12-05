@@ -19,18 +19,18 @@
       <form class="create" (submit)="$event.preventDefault(); createBesoin()">
         <label>
           Nom
-          <input data-testid="ia-besoin-label" [value]="besoinLabel()" (input)="besoinLabel.set(inputValue($event))" />
+          <input data-testid="ia-besoin-label" [value]="besoinLabel()" (input)="onBesoinLabelInput($event)" />
         </label>
         <label>
           Code
-          <input data-testid="ia-besoin-code" [value]="besoinCode()" (input)="besoinCode.set(inputValue($event))" />
+          <input data-testid="ia-besoin-code" [value]="besoinCode()" (input)="onBesoinCodeInput($event)" />
         </label>
         <label>
           Connexion
           <select
             data-testid="ia-besoin-connection"
             [value]="besoinConnection()"
-            (change)="besoinConnection.set(selectValue($event))"
+            (change)="onBesoinConnectionChange($event)"
           >
             <option value="">Choisir</option>
             @for (connection of usable(); track connection.id) {
@@ -207,7 +207,7 @@
             type="password"
             autocomplete="off"
             [value]="apiKey()"
-            (input)="apiKey.set(inputValue($event))"
+            (input)="onApiKeyInput($event)"
           />
         </label>
         <button mat-flat-button color="primary" type="submit" data-testid="ia-create">Ajouter</button>
@@ -245,6 +245,7 @@
                   data-testid="ia-key-edit"
                   type="password"
                   autocomplete="new-password"
+                  (input)="onKeyEditInput()"
                 />
                 <button mat-stroked-button type="submit" data-testid="ia-key-save">Modifier</button>
               </form>
