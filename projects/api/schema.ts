@@ -559,6 +559,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/int/schools/address-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find directory schools from a typed address
+         * @description Validates the address with Google on the server, then returns at most 8 schools of the chosen country with the same postal code and city, on the same street (house number ignored). NEEDS_CONFIRMATION: show `address` and call again with `confirmed: true`. UNAVAILABLE: address validation cannot be used now; name search still works. Never creates a school.
+         */
+        post: operations["matchSchoolsByAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/int/parent/subjects": {
         parameters: {
             query?: never;
@@ -1529,8 +1549,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search the school directory */
+        /**
+         * Search the school directory
+         * @description Case and accent insensitive match on the name, within one country. Never calls Google.
+         */
         get: operations["searchSchools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/int/schools/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Countries present in the school directory
+         * @description Distinct countries of the directory, sorted by name. Empty when the directory is empty.
+         */
+        get: operations["listSchoolCountries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2870,6 +2913,41 @@ export interface components {
             /** @description Co-profs à désactiver aussi (créateur uniquement) */
             alsoUserIds?: number[];
         };
+        SchoolAddressMatchRequest: {
+            /** @description Country chosen in the picker, one of listSchoolCountries */
+            country: string;
+            /** @description Address as typed, in envelope order */
+            addressLines: string[];
+            /** @description The adult accepted the normalised address returned with NEEDS_CONFIRMATION */
+            confirmed?: boolean;
+        };
+        SchoolAddressMatchResponse: {
+            /** @enum {string} */
+            status: "NEEDS_CONFIRMATION" | "RESOLVED" | "INCOMPLETE" | "UNAVAILABLE";
+            /** @description Normalised address; absent when UNAVAILABLE */
+            address?: components["schemas"]["SchoolNormalizedAddress"];
+            /** @description At most 8 schools; empty unless RESOLVED with a match */
+            schools: components["schemas"]["SchoolOption"][];
+        };
+        SchoolNormalizedAddress: {
+            formattedAddress: string;
+            /** @description Street name without house number */
+            street: string;
+            postalCode: string;
+            city: string;
+            /** @description CLDR region code returned by Google, e.g. BE */
+            regionCode: string;
+        };
+        SchoolOption: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            country?: string;
+            street?: string;
+            postalCode?: string;
+            city?: string;
+            grades?: string[];
+        };
         AddChildSubjectRequest: {
             /** Format: int64 */
             childId?: number;
@@ -3488,17 +3566,13 @@ export interface components {
             followerWarning?: string;
             followerNames?: string[];
         };
-        SchoolOption: {
-            /** Format: int64 */
-            id?: number;
-            name?: string;
-            country?: string;
-            grades?: string[];
-        };
         SchoolPage: {
             schools?: components["schemas"]["SchoolOption"][];
             /** Format: int64 */
             nextCursor?: number;
+        };
+        SchoolCountries: {
+            countries?: string[];
         };
         ChildSubjectsResponse: {
             /** Format: int64 */
@@ -6460,6 +6534,48 @@ export interface operations {
             };
         };
     };
+    matchSchoolsByAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolAddressMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Validation outcome, normalised address and matching schools */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SchoolAddressMatchResponse"];
+                };
+            };
+            /** @description Missing country or address lines, or text too long */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+            /** @description Token is neither in the parent nor the teacher space */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
     listParentSubjects: {
         parameters: {
             query?: never;
@@ -8364,6 +8480,7 @@ export interface operations {
                 country?: string;
                 query?: string;
                 afterId?: number;
+                /** @description Page size; the school picker asks for 8. Capped at 40. */
                 limit?: number;
             };
             header?: never;
@@ -8372,13 +8489,51 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Matching schools with street, postal code and city */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "*/*": components["schemas"]["SchoolPage"];
+                };
+            };
+            /** @description Token is neither in the parent nor the teacher space */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
+                };
+            };
+        };
+    };
+    listSchoolCountries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Countries the picker can offer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SchoolCountries"];
+                };
+            };
+            /** @description Token is neither in the parent nor the teacher space */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthErrorBody"];
                 };
             };
         };
