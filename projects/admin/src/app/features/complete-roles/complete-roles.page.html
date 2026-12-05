@@ -1,12 +1,7 @@
-<div class="page">
-  <mat-toolbar color="primary">
-    <span>appv4</span>
-  </mat-toolbar>
-
-  <main class="content content-center">
+<app-arrival-frame [step]="arrival">
     <mat-card class="card">
       <mat-card-header>
-        <mat-card-title>Qui es-tu ?</mat-card-title>
+        <mat-card-title>{{ arrival.title }}</mat-card-title>
         <mat-card-subtitle>Ce choix est le même après un email, Google ou Facebook</mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
@@ -30,5 +25,4 @@
         </button>
       </mat-card-actions>
     </mat-card>
-  </main>
-</div>
+</app-arrival-frame>

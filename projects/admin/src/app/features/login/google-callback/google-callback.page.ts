@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { ArrivalFrame } from '../../../shared/arrival/arrival-frame';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { landingPath } from '../../../core/auth/space-landing';
@@ -22,7 +22,7 @@ const GOOGLE: OAuthCallbackCopy = {
  */
 @Component({
   selector: 'app-google-callback-page',
-  imports: [MatToolbarModule, MatCardModule, MatProgressSpinnerModule],
+  imports: [ArrivalFrame, MatCardModule, MatProgressSpinnerModule],
   templateUrl: './google-callback.page.html',
   styleUrl: './google-callback.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

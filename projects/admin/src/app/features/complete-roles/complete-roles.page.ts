@@ -5,7 +5,8 @@ import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { ARRIVAL } from '../../shared/arrival/arrival-steps';
+import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { landingPath } from '../../core/auth/space-landing';
@@ -19,12 +20,13 @@ import { httpErrorMessage } from '../../shared/http-error-message/http-error-mes
  */
 @Component({
   selector: 'app-complete-roles-page',
-  imports: [MatToolbarModule, MatCardModule, MatCheckboxModule, MatButtonModule],
+  imports: [ArrivalFrame, MatCardModule, MatCheckboxModule, MatButtonModule],
   templateUrl: './complete-roles.page.html',
   styleUrl: './complete-roles.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CompleteRolesPage {
+  protected readonly arrival = ARRIVAL.roles;
   private readonly api = inject(CompleteRolesService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

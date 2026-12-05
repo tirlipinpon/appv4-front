@@ -4,7 +4,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { ARRIVAL } from '../../shared/arrival/arrival-steps';
+import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 
 import { ActiveRoleService } from '../../core/auth/active-role.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -18,12 +19,13 @@ import { httpErrorMessage } from '../../shared/http-error-message/http-error-mes
  */
 @Component({
   selector: 'app-select-role-page',
-  imports: [MatToolbarModule, MatCardModule, MatButtonModule],
+  imports: [ArrivalFrame, MatCardModule, MatButtonModule],
   templateUrl: './select-role.page.html',
   styleUrl: './select-role.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectRolePage {
+  protected readonly arrival = ARRIVAL.space;
   private readonly rolesApi = inject(ActiveRoleService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

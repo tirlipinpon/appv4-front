@@ -10,9 +10,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatToolbarModule } from '@angular/material/toolbar';
-
 import { environment } from '../../../environments/environment';
+import { ARRIVAL } from '../../shared/arrival/arrival-steps';
+import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 import { AuthService } from '../../core/auth/auth.service';
 import { landingPath } from '../../core/auth/space-landing';
 import { EMAIL_FORMAT_MESSAGE, isPlausibleEmail } from '../../shared/email-format/email-format';
@@ -64,7 +64,7 @@ const DEV_DEFAULT_PROFILE = DEV_LOGIN_PROFILES[1] ?? null;
   imports: [
     FormsModule,
     RouterLink,
-    MatToolbarModule,
+    ArrivalFrame,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
@@ -85,6 +85,8 @@ export class LoginPage implements OnInit {
   private readonly googleOAuth = inject(GoogleOAuthService);
   private readonly facebookOAuth = inject(FacebookOAuthService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly arrival = ARRIVAL.login;
 
   /** Affiche le sélecteur de profils uniquement hors prod. */
   readonly showDevProfiles = !environment.production;

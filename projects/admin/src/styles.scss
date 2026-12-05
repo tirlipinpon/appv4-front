@@ -84,6 +84,109 @@ body {
   color: var(--app-on-primary);
 }
 
+.page.page-arrival {
+  --app-primary: #9eb6f2;
+  --app-on-primary: #0c1424;
+  --app-primary-soft: #243044;
+  --app-surface: #121826;
+  --app-surface-muted: #182232;
+  --app-surface-card: #1c283c;
+  --app-text: #f3f6fb;
+  --app-text-muted: #c9d6ea;
+  --app-outline: #3a4a63;
+  --app-error: #ffb4ab;
+  --app-success: #9ed6a4;
+  color-scheme: dark;
+  background: var(--app-surface);
+  color: var(--app-text);
+  caret-color: var(--app-primary);
+  scrollbar-color: var(--app-outline) transparent;
+  --mat-button-filled-container-color: #9eb6f2;
+  --mat-button-filled-label-text-color: #0c1424;
+  --mdc-filled-button-container-color: #9eb6f2;
+  --mdc-filled-button-label-text-color: #0c1424;
+  --mat-button-outlined-label-text-color: #f3f6fb;
+  --mat-button-outlined-outline-color: #3a4a63;
+  --mat-button-text-label-text-color: #9eb6f2;
+  --mat-checkbox-unselected-icon-color: #c9d6ea;
+  --mat-checkbox-selected-icon-color: #9eb6f2;
+  --mat-checkbox-selected-checkmark-color: #0c1424;
+  --mat-checkbox-label-text-color: #f3f6fb;
+}
+
+.page.page-arrival::selection,
+.page.page-arrival ::selection {
+  background: var(--app-primary);
+  color: var(--app-on-primary);
+}
+
+.page.page-arrival > .content.content-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  min-width: 0;
+  padding-inline: 1rem;
+}
+
+.page.page-arrival .mat-mdc-card {
+  width: min(100%, 30rem);
+  max-width: 100%;
+  min-width: 0;
+  background: var(--app-surface-card);
+  color: var(--app-text);
+  border: 1px solid var(--app-outline);
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgb(8 12 20 / 35%);
+}
+
+.page.page-arrival .mat-mdc-card-title {
+  color: var(--app-text);
+  font-size: 2.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.page.page-arrival .mat-mdc-card-subtitle,
+.page.page-arrival .mat-mdc-card-header .mat-mdc-card-subtitle {
+  color: var(--app-text-muted);
+}
+
+.page.page-arrival .mat-mdc-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 0.5rem;
+}
+
+.page.page-arrival .mat-divider {
+  border-top-color: var(--app-outline);
+}
+
+.page.page-arrival .mat-mdc-icon-button {
+  color: var(--app-text);
+}
+
+.page.page-arrival .mat-mdc-form-field {
+  --mat-form-field-outlined-label-text-color: #c9d6ea;
+  --mat-form-field-outlined-hover-label-text-color: #f3f6fb;
+  --mat-form-field-outlined-input-text-color: #f3f6fb;
+  --mat-form-field-outlined-outline-color: #3a4a63;
+  --mat-form-field-outlined-hover-outline-color: #9eb6f2;
+  --mat-form-field-outlined-focus-outline-color: #9eb6f2;
+  --mat-form-field-outlined-disabled-label-text-color: #c9d6ea;
+  --mat-form-field-outlined-disabled-input-text-color: #c9d6ea;
+  --mat-form-field-outlined-disabled-outline-color: #6d82a3;
+  --mat-form-field-disabled-input-text-placeholder-color: #c9d6ea;
+  --mat-select-enabled-trigger-text-color: #f3f6fb;
+  --mat-select-placeholder-text-color: #c9d6ea;
+  --mat-select-enabled-arrow-color: #c9d6ea;
+  --mat-select-disabled-trigger-text-color: #c9d6ea;
+  --mat-select-disabled-arrow-color: #c9d6ea;
+}
+
 @media (max-width: 800px) {
   .page:has(app-space-header) {
     padding-left: 0;

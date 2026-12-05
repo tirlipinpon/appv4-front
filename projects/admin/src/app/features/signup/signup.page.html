@@ -1,12 +1,7 @@
-<div class="page">
-  <mat-toolbar color="primary">
-    <span>appv4</span>
-  </mat-toolbar>
-
-  <main class="content content-center">
+<app-arrival-frame [step]="arrival">
     <mat-card class="signup-card">
       <mat-card-header>
-        <mat-card-title>Créer un compte</mat-card-title>
+        <mat-card-title>{{ arrival.title }}</mat-card-title>
         <mat-card-subtitle>Email et mot de passe</mat-card-subtitle>
       </mat-card-header>
 
@@ -84,5 +79,4 @@
         </button>
       </mat-card-actions>
     </mat-card>
-  </main>
-</div>
+</app-arrival-frame>
