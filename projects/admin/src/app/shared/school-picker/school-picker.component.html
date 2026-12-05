@@ -49,17 +49,30 @@
 
   <div class="main">
     @if (mode() === 'name') {
-      <mat-form-field appearance="outline" class="full">
+      <mat-form-field appearance="outline" class="full name-suggest-field">
         <mat-label>Nom de l'école</mat-label>
-        <input
-          matInput
-          data-testid="school-picker-name"
-          autocomplete="off"
-          [value]="nameText()"
-          [disabled]="!searchable()"
-          (input)="onName($event)"
-        />
+        <div class="name-suggest-wrap">
+          <div class="name-suggest-mirror" aria-hidden="true">
+            <span class="name-suggest-typed">{{ nameText() }}</span
+            ><span class="name-suggest-suffix" data-testid="school-picker-name-ghost">{{ nameGhost() }}</span>
+          </div>
+          <input
+            matInput
+            class="name-suggest-input"
+            data-testid="school-picker-name"
+            autocomplete="off"
+            aria-autocomplete="both"
+            [attr.aria-describedby]="nameGhost() ? 'school-picker-name-ghost-hint' : null"
+            [value]="nameText()"
+            [disabled]="!searchable()"
+            (input)="onName($event)"
+            (keydown)="onNameKeydown($event)"
+          />
+        </div>
       </mat-form-field>
+      @if (nameGhost()) {
+        <span id="school-picker-name-ghost-hint" class="sr-only">Suggestion : Tab pour accepter.</span>
+      }
     } @else {
       <mat-form-field appearance="outline" class="full">
         <mat-label>Adresse à valider</mat-label>

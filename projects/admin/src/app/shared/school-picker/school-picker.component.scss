@@ -11,6 +11,49 @@
   width: 100%;
 }
 
+.name-suggest-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.name-suggest-mirror {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: pre;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.name-suggest-typed {
+  color: transparent;
+}
+
+.name-suggest-suffix {
+  color: #8fa0bc;
+}
+
+.name-suggest-input {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .shell {
   display: grid;
   grid-template-columns: 12rem minmax(0, 1fr);
