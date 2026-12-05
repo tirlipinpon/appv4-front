@@ -165,6 +165,10 @@ export class TeacherQuestionsPage implements OnInit {
     } else if (!choices.some((subject) => subject.id === current)) {
       this.openId.set(choices[0]?.id ?? null);
     }
+    const opened = this.openId();
+    if (opened != null) {
+      this.screenPrefs.setTeacherSubjectId(opened);
+    }
     this.publishOpenSubject();
     this.ready.set(true);
     this.loading.set(false);
