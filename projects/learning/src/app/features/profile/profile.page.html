@@ -20,7 +20,12 @@
 
     <div class="avatar-config">
     @if (person.styles?.length) {
-      <details class="avatar-fold" data-testid="profile-styles-toggle">
+      <details
+        class="avatar-fold"
+        data-testid="profile-styles-toggle"
+        [open]="foldOpen('profile.styles')"
+        (toggle)="onFoldToggle('profile.styles', $event)"
+      >
         <summary>
           @if (faceUri(); as src) {
             <img class="avatar-config-icon" [src]="src" alt="" />
@@ -48,7 +53,12 @@
     }
 
     @if (draftPresets().length) {
-      <details class="avatar-fold" data-testid="profile-presets-toggle">
+      <details
+        class="avatar-fold"
+        data-testid="profile-presets-toggle"
+        [open]="foldOpen('profile.presets')"
+        (toggle)="onFoldToggle('profile.presets', $event)"
+      >
         <summary>
           <span
             class="avatar-config-icon avatar-swatch"
@@ -80,7 +90,12 @@
     @if (openZones().length || closedZones().length) {
       <div class="avatar-zones" data-testid="profile-zones">
         @for (zone of openZones(); track zone.code) {
-          <details class="avatar-fold" [attr.data-testid]="'profile-zone-' + zone.code">
+          <details
+            class="avatar-fold"
+            [attr.data-testid]="'profile-zone-' + zone.code"
+            [open]="foldOpen('profile.zone-' + zone.code)"
+            (toggle)="onFoldToggle('profile.zone-' + zone.code, $event)"
+          >
             <summary>
               <app-avatar-zone-icon [code]="zone.code ?? null" />
               <span class="avatar-fold-label">{{ zone.label }}</span>

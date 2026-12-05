@@ -61,14 +61,38 @@ describe('LoginPage', () => {
     enter(fixture, 'Léa', '1234');
 
     const request = http.expectOne('http://localhost:8080/api/ext/auth/login');
-    request.flush({ token: 'child-jwt', expiresAtEpochSeconds: 1, firstName: 'Léa' });
+    request.flush({ token: fakeChildToken('lea-1'), expiresAtEpochSeconds: 1, firstName: 'Léa' });
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(sessionStorage.getItem('learning.jwt')).toBe('child-jwt');
+    expect(sessionStorage.getItem('learning.jwt')).toBe(fakeChildToken('lea-1'));
     expect(router.navigateByUrl).toHaveBeenCalledWith('/home');
   });
+
+  it('restores the remembered play page after login', async () => {
+    localStorage.setItem(
+      'appv4.learn.prefs.lea-1',
+      JSON.stringify({ lastPath: '/learn/3/play/9', toggles: {} }),
+    );
+    const fixture = TestBed.createComponent(LoginPage);
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    fixture.detectChanges();
+    enter(fixture, 'Léa', '1234');
+
+    const request = http.expectOne('http://localhost:8080/api/ext/auth/login');
+    request.flush({ token: fakeChildToken('lea-1'), expiresAtEpochSeconds: 1, firstName: 'Léa' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/learn/3/play/9');
+  });
 });
+
+function fakeChildToken(sub: string): string {
+  const body = btoa(JSON.stringify({ sub, exp: Math.floor(Date.now() / 1000) + 3600 })).replace(/=+$/, '');
+  return `e30.${body}.sig`;
+}
 
 function enter(
   fixture: { detectChanges(): void; nativeElement: HTMLElement; componentInstance: LoginPage },
