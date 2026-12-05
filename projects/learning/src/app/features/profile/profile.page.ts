@@ -5,6 +5,7 @@ import { AvatarRenderer } from '@appv4/ui';
 
 import type { ChildAvatarResponse } from '../../core/api/api-models';
 import { apiErrorMessage } from '../../core/auth/child-auth.service';
+import { ScreenPreferencesService } from '../../core/screen-preferences/screen-preferences.service';
 import { AvatarZoneIcon } from './components/avatar-zone-icon';
 import { ChildAvatarService } from './data-access/child-avatar.service';
 
@@ -18,6 +19,7 @@ import { ChildAvatarService } from './data-access/child-avatar.service';
 export class ProfilePage implements OnInit {
   private readonly avatarApi = inject(ChildAvatarService);
   private readonly avatarRenderer = inject(AvatarRenderer);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -61,6 +63,15 @@ export class ProfilePage implements OnInit {
         this.error.set(apiErrorMessage(err, 'Impossible de charger le personnage.'));
       },
     });
+  }
+
+  protected foldOpen(key: string): boolean {
+    return this.screenPrefs.isToggleOpen(key);
+  }
+
+  protected onFoldToggle(key: string, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    this.screenPrefs.setToggle(key, open);
   }
 
   protected styleName(): string | null {

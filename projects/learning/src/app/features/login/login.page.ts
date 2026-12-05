@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { ButtonComponent, TextFieldComponent, ThemeToggleComponent } from '@appv4/ui';
 
 import { ChildAuthService, apiErrorMessage } from '../../core/auth/child-auth.service';
+import { ScreenPreferencesService } from '../../core/screen-preferences/screen-preferences.service';
 import { ThemeService } from '../../core/theme/theme.service';
 
 @Component({
@@ -16,6 +17,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 })
 export class LoginPage {
   private readonly auth = inject(ChildAuthService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly router = inject(Router);
   protected readonly theme = inject(ThemeService);
 
@@ -45,7 +47,7 @@ export class LoginPage {
     this.error.set(null);
     this.auth.login(this.firstName().trim(), this.pin()).subscribe({
       next: () => {
-        void this.router.navigateByUrl('/home');
+        void this.router.navigateByUrl(this.screenPrefs.landingUrl());
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);
