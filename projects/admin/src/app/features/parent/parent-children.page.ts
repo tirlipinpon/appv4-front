@@ -33,6 +33,8 @@ import type {
   ParentSchoolOption,
   FicheHolderResponse,
   PendingInvitationResponse,
+  SchoolAddressMatchResponse,
+  SchoolOption,
   ShareRequestChildResponse,
   ShareRequestResponse,
   TransferResponse,
@@ -40,6 +42,7 @@ import type {
 import { SpaceHeader } from '../../core/layout/space-header';
 import { SchoolCatalogService } from '../../core/api/school-catalog.service';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
+import { SchoolAddressQuery, SchoolPickerComponent } from '../../shared/school-picker/school-picker.component';
 import { CHILD_AVATARS, avatarEmoji } from '../../shared/avatars/account-avatars';
 import { PhotoObjectUrlBag } from '../../shared/photos/photo-object-url-bag';
 import {
@@ -76,6 +79,7 @@ const INTEREST_LIMIT = "Dix centres d'intérêt maximum.";
     MatInputModule,
     MatSelectModule,
     ImageCropperComponent,
+    SchoolPickerComponent,
     SpaceHeader,
   ],
   templateUrl: './parent-children.page.html',
@@ -89,6 +93,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly photoBag = new PhotoObjectUrlBag();
   private schoolSearchSeq = 0;
+  private addressSearchSeq = 0;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly photoCropper = viewChild(ImageCropperComponent);
@@ -145,9 +150,12 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   readonly interestDraft = signal('');
   readonly interestSuggestions = signal<string[]>([]);
   readonly schoolId = signal<number | null>(null);
-  readonly schoolText = signal('');
-  /** Texte pris en compte pour les suggestions, après la pause de frappe. */
-  readonly schoolQuery = signal('');
+  /** École choisie dans le sélecteur, avec l'adresse renvoyée par l'annuaire. */
+  readonly pickedSchool = signal<SchoolOption | null>(null);
+  /** Pays présents dans l'annuaire des écoles ; null tant que l'API n'a pas répondu. */
+  readonly schoolCountries = signal<string[] | null>(null);
+  readonly schoolResults = signal<SchoolOption[]>([]);
+  readonly addressMatch = signal<SchoolAddressMatchResponse | null>(null);
   readonly avatarCode = signal<string | null>(null);
   readonly photoBase64 = signal<string | null>(null);
   readonly photoContentType = signal<string | null>(null);
@@ -179,7 +187,6 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
   readonly inviteNoticeChildId = signal<number | null>(null);
 
   private fromQueryHandled = false;
-  private schoolTimer: ReturnType<typeof setTimeout> | null = null;
   private interestTimer: ReturnType<typeof setTimeout> | null = null;
   private interestSearchSeq = 0;
   /** Photo déjà en base, à remettre si le parent ferme le recadrage sans valider. */
@@ -192,8 +199,17 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
       .filter((country): country is string => !!country),
   );
 
-  readonly schoolSuggestions = signal<ParentSchoolOption[]>([]);
-  readonly schoolNextCursor = signal<number | null>(null);
+  readonly selectedSchool = computed<SchoolOption | null>(() => {
+    const id = this.schoolId();
+    if (id === null) {
+      return null;
+    }
+    const picked = this.pickedSchool();
+    if (picked?.id === id) {
+      return picked;
+    }
+    return this.schools().find((school) => school.id === id) ?? null;
+  });
 
   readonly linkChoices = computed(() => {
     const editing = this.editingId();
@@ -272,12 +288,13 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.reload();
+    this.loadSchoolCountries();
   }
 
   ngOnDestroy(): void {
     this.schoolSearchSeq++;
+    this.addressSearchSeq++;
     this.interestSearchSeq++;
-    this.clearSchoolTimer();
     this.clearInterestTimer();
     this.photoBag.destroy();
     this.photos.set({});
@@ -405,10 +422,7 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.grade.set(child.grade ?? null);
     this.interests.set([...(child.interests ?? [])]);
     this.ranking.set((child.ranking ?? []).map((row) => ({ ...row })));
-    if (child.schoolId != null) {
-      this.schoolId.set(child.schoolId);
-      this.schoolText.set(child.schoolName ?? '');
-    }
+    this.restoreSchool(child);
     this.avatarCode.set(child.hasPhoto ? null : (child.avatarCode ?? null));
     this.keepPhoto.set(!!child.hasPhoto);
     this.showExistingPhoto(child);
@@ -653,46 +667,61 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     });
   }
 
+  /** Le pays de la fiche décide des classes et limite l'École à ce pays (refus du back sinon). */
   onCountry(country: string): void {
     this.country.set(country);
     this.schoolId.set(null);
+    this.pickedSchool.set(null);
     this.grade.set(null);
-    this.schoolText.set('');
-    this.schoolQuery.set('');
-    this.clearSchoolTimer();
-    this.schoolSearchSeq++;
-    this.schoolSuggestions.set([]);
-    this.schoolNextCursor.set(null);
+    this.resetSchoolSearch();
   }
 
-  onSchoolInput(event: Event): void {
-    this.onSchoolText((event.target as HTMLInputElement).value);
-  }
-
-  onSchoolText(value: string): void {
-    const text = value ?? '';
-    this.schoolText.set(text);
-    this.schoolSearchSeq++;
-    this.schoolSuggestions.set([]);
-    this.schoolNextCursor.set(null);
-    const selected = this.schools().find((school) => school.id === this.schoolId());
-    if (this.schoolId() !== null && (selected?.name ?? '') !== text) {
-      this.schoolId.set(null);
-      this.syncGrade();
+  onSchoolNameSearch(query: string): void {
+    const country = this.country();
+    const seq = ++this.schoolSearchSeq;
+    if (!country) {
+      return;
     }
-    this.schoolQuery.set('');
-    this.scheduleSchoolQuery(text);
+    this.schoolCatalog.search(country, query).subscribe({
+      next: (page) => {
+        if (seq === this.schoolSearchSeq) this.schoolResults.set(page.schools ?? []);
+      },
+      error: (err: HttpErrorResponse) => {
+        if (seq === this.schoolSearchSeq) this.error.set(this.message(err, 'Recherche des écoles impossible.'));
+      },
+    });
   }
 
-  onSchoolPicked(school: ParentSchoolOption): void {
+  /** Le back valide l'adresse (Google côté serveur) puis renvoie les écoles de l'annuaire qui y sont. */
+  onSchoolAddressSearch(query: SchoolAddressQuery): void {
+    const country = this.country();
+    const seq = ++this.addressSearchSeq;
+    this.addressMatch.set(null);
+    if (!country) {
+      return;
+    }
+    this.schoolCatalog
+      .matchAddress({ country, addressLines: query.lines, confirmed: query.confirmed })
+      .subscribe({
+        next: (match) => {
+          if (seq === this.addressSearchSeq) this.addressMatch.set(match);
+        },
+        error: (err: HttpErrorResponse) => {
+          if (seq === this.addressSearchSeq) this.error.set(this.message(err, "Validation de l'adresse impossible."));
+        },
+      });
+  }
+
+  onSchoolPicked(school: SchoolOption): void {
     this.schoolId.set(school.id ?? null);
+    this.pickedSchool.set(school);
     this.schools.update((schools) => [...schools.filter((item) => item.id !== school.id), school]);
-    this.schoolSuggestions.set([]);
-    this.schoolNextCursor.set(null);
-    this.schoolSearchSeq++;
-    this.schoolText.set(school.name ?? '');
-    this.schoolQuery.set('');
-    this.clearSchoolTimer();
+    this.syncGrade();
+  }
+
+  onSchoolCleared(): void {
+    this.schoolId.set(null);
+    this.pickedSchool.set(null);
     this.syncGrade();
   }
 
@@ -1055,9 +1084,18 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.age.set(child.age == null ? '' : String(child.age));
     this.country.set(child.country ?? null);
     this.grade.set(child.grade ?? null);
-    if (child.schoolId != null) {
-      this.schoolId.set(child.schoolId);
-      this.schoolText.set(child.schoolName ?? '');
+    this.restoreSchool(child);
+  }
+
+  /** École déjà enregistrée : l'annuaire de la page la donne ; sinon on garde le nom renvoyé par la fiche. */
+  private restoreSchool(child: ParentChildResponse): void {
+    if (child.schoolId == null) {
+      return;
+    }
+    const id = child.schoolId;
+    this.schoolId.set(id);
+    if (!this.schools().some((school) => school.id === id)) {
+      this.pickedSchool.set({ id, name: child.schoolName });
     }
   }
 
@@ -1086,9 +1124,8 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     this.interestDraft.set('');
     this.clearInterestQuery();
     this.schoolId.set(null);
-    this.schoolText.set('');
-    this.schoolQuery.set('');
-    this.clearSchoolTimer();
+    this.pickedSchool.set(null);
+    this.resetSchoolSearch();
     this.avatarCode.set(null);
     this.clearChosenPhoto();
     this.dismissCrop();
@@ -1158,46 +1195,21 @@ export class ParentChildrenPage implements OnInit, OnDestroy {
     }
   }
 
-  private scheduleSchoolQuery(text: string): void {
-    this.clearSchoolTimer();
-    this.schoolTimer = setTimeout(() => {
-      this.schoolTimer = null;
-      this.schoolQuery.set(text);
-      this.searchSchools(0);
-    }, SCHOOL_PAUSE_MS);
+  private loadSchoolCountries(): void {
+    this.schoolCatalog
+      .countries()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (body) => this.schoolCountries.set(body.countries ?? []),
+        error: (err: HttpErrorResponse) => this.error.set(this.message(err, 'Écoles indisponibles.')),
+      });
   }
 
-  moreSchools(): void {
-    const cursor = this.schoolNextCursor();
-    if (cursor !== null) this.searchSchools(cursor);
-  }
-
-  private searchSchools(afterId: number): void {
-    const country = this.country();
-    const query = this.schoolQuery().trim();
-    const seq = ++this.schoolSearchSeq;
-    if (!country || query.length < 2) {
-      this.schoolSuggestions.set([]);
-      this.schoolNextCursor.set(null);
-      return;
-    }
-    this.schoolCatalog.search(country, query, afterId).subscribe({
-      next: (page) => {
-        if (seq !== this.schoolSearchSeq) return;
-        this.schoolSuggestions.update((items) => afterId ? [...items, ...page.schools] : page.schools);
-        this.schoolNextCursor.set(page.nextCursor ?? null);
-      },
-      error: () => {
-        if (seq === this.schoolSearchSeq) this.error.set('Recherche des écoles impossible.');
-      },
-    });
-  }
-
-  private clearSchoolTimer(): void {
-    if (this.schoolTimer !== null) {
-      clearTimeout(this.schoolTimer);
-      this.schoolTimer = null;
-    }
+  private resetSchoolSearch(): void {
+    this.schoolSearchSeq++;
+    this.addressSearchSeq++;
+    this.schoolResults.set([]);
+    this.addressMatch.set(null);
   }
 
   private scheduleInterestQuery(text: string): void {

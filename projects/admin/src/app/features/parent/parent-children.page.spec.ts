@@ -6,7 +6,12 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 
 import { AvatarRenderer } from '@appv4/ui';
 
-import type { ParentChildResponse, ParentSchoolOption } from '../../core/api/api-models';
+import type {
+  ParentChildResponse,
+  ParentSchoolOption,
+  SchoolNormalizedAddress,
+  SchoolOption,
+} from '../../core/api/api-models';
 import { IMAGE_REQUIRED, PIN_FORMAT, PIN_MISMATCH } from './child-entry';
 import { ParentChildrenPage } from './parent-children.page';
 
@@ -17,6 +22,7 @@ const accountUrl = 'http://localhost:8080/api/int/auth/me';
 const invitationsUrl = 'http://localhost:8080/api/int/parent/children/invitations';
 const demandesUrl = 'http://localhost:8080/api/int/parent/children/demandes';
 const transfersUrl = 'http://localhost:8080/api/int/parent/children/transferts';
+const schoolCountriesUrl = 'http://localhost:8080/api/int/schools/countries';
 
 function expectTransfers(http: HttpTestingController): void {
   http.expectOne(transfersUrl).flush([]);
@@ -79,6 +85,7 @@ describe('ParentChildrenPage liens', () => {
     http.expectOne(invitationsUrl).flush([]);
     http.expectOne(demandesUrl).flush([]);
     expectTransfers(http);
+    http.expectOne(schoolCountriesUrl).flush({ countries: ['Belgique', 'France'] });
     http.expectOne(spacesUrl).flush({ roles: ['parent'], teacherRequest: 'none' });
     http.expectOne(accountUrl).flush({ displayName: 'Tony' });
     fixture.detectChanges();
@@ -216,67 +223,121 @@ describe('ParentChildrenPage liens', () => {
     http.expectNone(childrenUrl);
   });
 
-  it('n’a qu’un champ école, et les suggestions attendent deux lettres puis la pause', fakeAsync(() => {
-    page.schools.set(schools);
+  it('cherche l’école par nom dans le pays de la fiche, huit au plus, et garde l’id choisi', fakeAsync(() => {
     page.openForm();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('Filtrer les écoles');
-    const school = fixture.nativeElement.querySelector('input[name="school"]') as HTMLInputElement;
-    expect(school.disabled).toBeTrue();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="school-picker-country"]')).toBeNull();
+    expect(nameField(root).disabled).toBeTrue();
 
     page.onCountry('France');
     fixture.detectChanges();
-    expect(school.disabled).toBeFalse();
-    page.onSchoolText('L');
+    expect(nameField(root).disabled).toBeFalse();
+    typeName(root, 'L');
     tick(400);
-    expect(page.schoolSuggestions()).toEqual([]);
+    http.expectNone((request) => request.url.endsWith('/schools'));
 
-    page.onSchoolText('ly');
-    tick(200);
-    page.onSchoolText('lyc');
-    tick(299);
-    expect(page.schoolSuggestions()).toEqual([]);
-    tick(1);
-    const first = http.expectOne((request) => request.url.endsWith('/schools'));
-    expect(first.request.params.get('query')).toBe('lyc');
-    first.flush({ schools: [schools[0]], nextCursor: 1 });
-    expect(page.schoolSuggestions().map((item) => item.id)).toEqual([1]);
-    page.moreSchools();
-    const more = http.expectOne((request) => request.url.endsWith('/schools'));
-    expect(more.request.params.get('afterId')).toBe('1');
-    more.flush({ schools: [], nextCursor: null });
+    typeName(root, 'lyc');
+    tick(300);
+    const search = http.expectOne((request) => request.url.endsWith('/schools'));
+    expect(search.request.params.get('country')).toBe('France');
+    expect(search.request.params.get('query')).toBe('lyc');
+    expect(search.request.params.get('limit')).toBe('8');
+    search.flush({ schools: [lycee], nextCursor: null });
+    fixture.detectChanges();
 
-    page.onSchoolPicked(schools[0]);
+    const card = root.querySelector('[data-testid="school-picker-result-1"]') as HTMLButtonElement;
+    expect(card.textContent).toContain('Lycée Victor Hugo');
+    expect(card.textContent).toContain('12 rue des Écoles, 75005 Paris');
+    card.click();
+    fixture.detectChanges();
     expect(page.schoolId()).toBe(1);
     expect(page.gradeOptions()).toEqual(['6e', '5e']);
-    expect(page.schoolSuggestions()).toEqual([]);
+    expect(root.querySelector('[data-testid="school-picker-selected"]')?.textContent).toContain('75005 Paris');
 
-    page.onSchoolText('');
+    (root.querySelector('[data-testid="school-picker-clear"]') as HTMLButtonElement).click();
     expect(page.schoolId()).toBeNull();
 
-    page.onSchoolPicked(schools[0]);
+    page.onSchoolPicked(lycee);
+    page.grade.set('6e');
     page.onCountry('Belgique');
     expect(page.schoolId()).toBeNull();
-    expect(page.schoolText()).toBe('');
     expect(page.grade()).toBeNull();
-    page.onSchoolText('éc');
-    tick(300);
-    http.expectOne((request) => request.url.endsWith('/schools')).flush({ schools: [schools[1]], nextCursor: null });
-    expect(page.schoolSuggestions().map((item) => item.id)).toEqual([2]);
+    expect(page.schoolResults()).toEqual([]);
   }));
 
-  it('ignore une ancienne recherche terminee apres la nouvelle', fakeAsync(() => {
+  it('ignore une ancienne recherche terminee apres la nouvelle', () => {
     page.onCountry('France');
-    page.onSchoolText('ly');
-    tick(300);
+    page.onSchoolNameSearch('ly');
     const old = http.expectOne((request) => request.url.endsWith('/schools'));
-    page.onSchoolText('lyc');
-    tick(300);
+    page.onSchoolNameSearch('lyc');
     const latest = http.expectOne((request) => request.url.endsWith('/schools'));
     latest.flush({ schools: [schools[0]], nextCursor: null });
     old.flush({ schools: [schools[1]], nextCursor: null });
-    expect(page.schoolSuggestions().map((school) => school.id)).toEqual([schools[0].id]);
-  }));
+    expect(page.schoolResults().map((school) => school.id)).toEqual([schools[0].id]);
+  });
+
+  it('valide l’adresse par l’API, confirme, puis enregistre seulement schoolId', () => {
+    fill(page);
+    page.pin.set('4821');
+    page.pinConfirmation.set('4821');
+
+    page.onSchoolAddressSearch({ lines: ['12 rue des Ecoles', 'Paris'], confirmed: false });
+    const first = http.expectOne((request) => request.url.endsWith('/schools/address-matches'));
+    expect(first.request.method).toBe('POST');
+    expect(first.request.body).toEqual({ country: 'France', addressLines: ['12 rue des Ecoles', 'Paris'], confirmed: false });
+    first.flush({ status: 'NEEDS_CONFIRMATION', address: paris, schools: [] });
+    expect(page.addressMatch()?.status).toBe('NEEDS_CONFIRMATION');
+
+    page.onSchoolAddressSearch({ lines: ['12 rue des Ecoles', 'Paris'], confirmed: true });
+    expect(page.addressMatch()).toBeNull();
+    const confirmed = http.expectOne((request) => request.url.endsWith('/schools/address-matches'));
+    expect(confirmed.request.body.confirmed).toBeTrue();
+    confirmed.flush({ status: 'RESOLVED', address: paris, schools: [lycee] });
+    expect(page.addressMatch()?.schools.map((school) => school.id)).toEqual([1]);
+
+    page.onSchoolPicked(lycee);
+    page.save();
+    const created = http.expectOne(childrenUrl);
+    expect(created.request.body.schoolId).toBe(1);
+    expect(Object.keys(created.request.body)).not.toContain('schoolName');
+    created.flush({ id: 9 });
+    http.expectOne(childrenUrl).flush({ children: [], schools: [], curricula: [] });
+    http.expectOne(invitationsUrl).flush([]);
+    http.expectOne(demandesUrl).flush([]);
+    expectTransfers(http);
+  });
+
+  it('garde la recherche par nom quand la validation d’adresse est indisponible', () => {
+    page.onCountry('France');
+    page.onSchoolAddressSearch({ lines: ['12 rue des Ecoles'], confirmed: false });
+    http.expectOne((request) => request.url.endsWith('/schools/address-matches'))
+      .flush({ status: 'UNAVAILABLE', schools: [] });
+    expect(page.addressMatch()?.status).toBe('UNAVAILABLE');
+    expect(page.error()).toBeNull();
+
+    page.onSchoolNameSearch('lyc');
+    http.expectOne((request) => request.url.endsWith('/schools')).flush({ schools: [lycee], nextCursor: null });
+    expect(page.schoolResults().map((school) => school.id)).toEqual([1]);
+  });
+
+  it('affiche le refus de l’API sur l’adresse', () => {
+    page.onCountry('France');
+    page.onSchoolAddressSearch({ lines: ['x'], confirmed: false });
+    http.expectOne((request) => request.url.endsWith('/schools/address-matches'))
+      .flush({ message: 'Adresse trop longue.' }, { status: 400, statusText: 'Bad Request' });
+    expect(page.error()).toBe('Adresse trop longue.');
+    expect(page.addressMatch()).toBeNull();
+  });
+
+  it('reprend l’école déjà enregistrée dans le résumé de Modifier', () => {
+    page.schools.set(schools);
+    page.edit({ ...lea, country: 'France', schoolId: 1, schoolName: 'Lycée Victor Hugo' });
+    fixture.detectChanges();
+    const summary = fixture.nativeElement.querySelector('[data-testid="school-picker-selected"]') as HTMLElement;
+    expect(summary.textContent).toContain('Lycée Victor Hugo');
+    expect(page.schoolId()).toBe(1);
+  });
 
   it('envoie le WebP recadré, et n’ouvre pas le cadre si le fichier est refusé', async () => {
     fill(page);
@@ -658,6 +719,31 @@ const schools: ParentSchoolOption[] = [
   { id: 1, name: 'Lycée Victor Hugo', country: 'France', grades: ['6e', '5e'] },
   { id: 2, name: 'École communale', country: 'Belgique', grades: ['1re primaire'] },
 ];
+
+const lycee: SchoolOption = {
+  ...schools[0],
+  street: '12 rue des Écoles',
+  postalCode: '75005',
+  city: 'Paris',
+};
+
+const paris: SchoolNormalizedAddress = {
+  formattedAddress: '12 Rue des Écoles, 75005 Paris, France',
+  street: 'Rue des Écoles',
+  postalCode: '75005',
+  city: 'Paris',
+  regionCode: 'FR',
+};
+
+function nameField(root: HTMLElement): HTMLInputElement {
+  return root.querySelector('[data-testid="school-picker-name"]') as HTMLInputElement;
+}
+
+function typeName(root: HTMLElement, value: string): void {
+  const input = nameField(root);
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
 
 function fill(page: ParentChildrenPage): void {
   page.openForm();

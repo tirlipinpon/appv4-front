@@ -4,15 +4,47 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { MatCheckboxChange } from '@angular/material/checkbox';
-import { MatSelectChange } from '@angular/material/select';
 
-import type { TeacherProfileResponse, TeacherRemovalPreviewResponse } from '../../core/api/api-models';
+import type {
+  SchoolNormalizedAddress,
+  SchoolOption,
+  TeacherProfileResponse,
+  TeacherRemovalPreviewResponse,
+} from '../../core/api/api-models';
 import { TeacherSchoolsPage } from './teacher-schools.page';
 
 const profileUrl = 'http://localhost:8080/api/int/teacher/profile';
 const previewUrl = `${profileUrl}/removal-preview`;
 const spacesUrl = 'http://localhost:8080/api/int/auth/spaces';
 const accountUrl = 'http://localhost:8080/api/int/auth/me';
+const countriesUrl = 'http://localhost:8080/api/int/schools/countries';
+
+const hamoir: SchoolNormalizedAddress = {
+  formattedAddress: 'Avenue Hamoir, 1180 Uccle, Belgique',
+  street: 'Avenue Hamoir',
+  postalCode: '1180',
+  city: 'Uccle',
+  regionCode: 'BE',
+};
+
+const nouvelle: SchoolOption = {
+  id: 1,
+  name: 'Ecole Nouvelle',
+  country: 'Belgique',
+  street: "Rue de l'Hôtel des Monnaies 128B",
+  postalCode: '1060',
+  city: 'Saint-Gilles',
+  grades: ['1e primaire', '2e primaire'],
+};
+const autre: SchoolOption = {
+  id: 2,
+  name: 'Autre',
+  country: 'Belgique',
+  street: 'Avenue Hamoir 31',
+  postalCode: '1180',
+  city: 'Uccle',
+  grades: ['1e primaire'],
+};
 
 const loaded: TeacherProfileResponse = {
   email: 'prof@example.com',
@@ -45,6 +77,7 @@ describe('TeacherSchoolsPage', () => {
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne(profileUrl).flush(loaded);
+    http.expectOne(countriesUrl).flush({ countries: ['Belgique'] });
     http.expectOne(spacesUrl).flush({ roles: ['teacher'], teacherRequest: 'none' });
     http.expectOne(accountUrl).flush({ displayName: 'Ancien' });
     fixture.detectChanges();
@@ -63,10 +96,9 @@ describe('TeacherSchoolsPage', () => {
     http.expectNone(profileUrl);
 
     const block = page.blocks()[0];
-    page.onCountryChange(block.key, select('Belgique'));
-    http.expectOne((request) => request.url.endsWith('/schools'))
-      .flush({ schools: loaded.availableSchools, nextCursor: null });
-    page.onSchoolChange(block.key, select(1));
+    page.onCountryChange(block.key, 'Belgique');
+    http.expectNone((request) => request.url.endsWith('/schools'));
+    page.onSchoolPicked(block.key, nouvelle);
     page.save();
     fixture.detectChanges();
 
@@ -74,29 +106,40 @@ describe('TeacherSchoolsPage', () => {
     http.expectNone(profileUrl);
   });
 
-  it('parcourt les ecoles et conserve la selection hors de la page suivante', () => {
+  it('propose les pays de l’annuaire et cherche huit écoles au plus par nom', fakeAsync(() => {
     page.addSchool();
-    const block = page.blocks()[0];
-    page.onCountryChange(block.key, select('Belgique'));
-    http.expectOne((request) => request.url.endsWith('/schools')).flush({
-      schools: loaded.availableSchools, nextCursor: 1,
-    });
-    page.onSchoolChange(block.key, select(1));
-    page.moreSchools(block.key);
-    const request = http.expectOne((item) => item.url.endsWith('/schools'));
-    expect(request.request.params.get('afterId')).toBe('1');
-    request.flush({ schools: [], nextCursor: null });
-    expect(page.gradesFor(page.blocks()[0])).toContain('1e primaire');
-    expect(page.optionsFor(page.blocks()[0]).some((school) => school.id === 1)).toBeTrue();
-  });
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const country = root.querySelector('[data-testid="school-picker-country"]') as HTMLSelectElement;
+    expect([...country.options].map((option) => option.value)).toEqual(['', 'Belgique']);
+
+    country.value = 'Belgique';
+    country.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const name = root.querySelector('[data-testid="school-picker-name"]') as HTMLInputElement;
+    name.value = 'ecole';
+    name.dispatchEvent(new Event('input'));
+    tick(300);
+    const search = http.expectOne((request) => request.url.endsWith('/schools'));
+    expect(search.request.params.get('country')).toBe('Belgique');
+    expect(search.request.params.get('query')).toBe('ecole');
+    expect(search.request.params.get('limit')).toBe('8');
+    search.flush({ schools: [nouvelle, autre], nextCursor: null });
+    fixture.detectChanges();
+
+    (root.querySelector('[data-testid="school-picker-result-1"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(page.blocks()[0].schoolId).toBe(1);
+    expect(page.gradesFor(page.blocks()[0])).toEqual(['1e primaire', '2e primaire']);
+    expect(root.querySelector('[data-testid="school-picker-selected"]')?.textContent).toContain('1060 Saint-Gilles');
+    expect(root.querySelector('[data-testid="school-picker-clear"]')).toBeNull();
+  }));
 
   it('enregistre les écoles en renvoyant le nom déjà connu', () => {
     page.addSchool();
     const block = page.blocks()[0];
-    page.onCountryChange(block.key, select('Belgique'));
-    http.expectOne((request) => request.url.endsWith('/schools'))
-      .flush({ schools: loaded.availableSchools, nextCursor: null });
-    page.onSchoolChange(block.key, select(1));
+    page.onCountryChange(block.key, 'Belgique');
+    page.onSchoolPicked(block.key, nouvelle);
     page.toggleGrade(block.key, '1e primaire', true);
     page.save();
 
@@ -117,10 +160,8 @@ describe('TeacherSchoolsPage', () => {
   it('retire une école jamais enregistrée sans demander l’aperçu', () => {
     page.addSchool();
     const block = page.blocks()[0];
-    page.onCountryChange(block.key, select('Belgique'));
-    http.expectOne((request) => request.url.endsWith('/schools'))
-      .flush({ schools: loaded.availableSchools, nextCursor: null });
-    page.onSchoolChange(block.key, select(1));
+    page.onCountryChange(block.key, 'Belgique');
+    page.onSchoolPicked(block.key, nouvelle);
     page.removeSchool(block.key);
 
     expect(page.blocks().length).toBe(0);
@@ -188,6 +229,7 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne(profileUrl).flush(saved);
+    http.expectOne(countriesUrl).flush({ countries: ['Belgique'] });
     http.expectOne(spacesUrl).flush({ roles: ['teacher'], teacherRequest: 'none' });
     http.expectOne(accountUrl).flush({ displayName: 'Ancien' });
     fixture.detectChanges();
@@ -203,7 +245,7 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
     expect(root.textContent).toContain('Belgique');
     expect(root.textContent).toContain('Modifier');
     expect(root.textContent).toContain('Supprimer');
-    expect(root.textContent).not.toContain('Rechercher une école');
+    expect(root.textContent).not.toContain('Comment chercher');
     expect(root.textContent).not.toContain('Enregistrer');
     expect(root.querySelector('mat-card-actions')).toBeNull();
 
@@ -253,7 +295,8 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('Rechercher une école');
+    expect(root.textContent).toContain('Comment chercher');
+    expect(root.querySelector('[data-testid="school-picker-selected"]')?.textContent).toContain('Ecole Nouvelle');
     const article = root.querySelector('article.school') as HTMLElement;
     expect(article.textContent).toContain('Annuler');
     expect(article.textContent).toContain('Enregistrer');
@@ -276,7 +319,7 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
 
     expect(page.blocks()[0].grades).toEqual(['1e primaire', '2e primaire']);
     expect(page.blocks()[0].editing).toBeFalse();
-    expect(fixture.nativeElement.textContent).not.toContain('Rechercher une école');
+    expect(fixture.nativeElement.textContent).not.toContain('Comment chercher');
     http.expectNone(profileUrl);
   });
 
@@ -291,7 +334,7 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
     const articles = [...root.querySelectorAll('article.school')];
     expect(add).not.toBeNull();
     expect(articles.length).toBe(2);
-    expect(articles[0].textContent).toContain('Rechercher une école');
+    expect(articles[0].textContent).toContain('Comment chercher');
     expect(articles[1].textContent).toContain('Ecole Nouvelle');
     expect(Boolean(add!.compareDocumentPosition(articles[0]) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
     expect(Boolean(articles[0].compareDocumentPosition(articles[1]) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
@@ -308,14 +351,64 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
     http.expectNone(profileUrl);
   });
 
-  it('conserve une ecole enregistree absente des resultats de recherche', fakeAsync(() => {
+  it('conserve une ecole enregistree absente des resultats de recherche', () => {
     const block = page.blocks()[0];
-    page.onSchoolSearch(block.key, { target: { value: 'autre' } } as unknown as Event);
-    tick(300);
+    page.editSchool(block.key);
+    page.onSchoolSearch(block.key, 'autre');
     http.expectOne((request) => request.url.endsWith('/schools')).flush({ schools: [], nextCursor: null });
-    expect(page.gradesFor(block)).toContain('1e primaire');
-    expect(page.optionsFor(block).some((school) => school.id === 1)).toBeTrue();
-  }));
+    expect(page.gradesFor(page.blocks()[0])).toContain('1e primaire');
+    expect(page.selectedFor(page.blocks()[0])?.name).toBe('Ecole Nouvelle');
+  });
+
+  it('ne propose pas une école déjà sur le profil, et la refuse si elle arrive quand même', () => {
+    page.addSchool();
+    const draft = page.blocks()[1];
+    page.onCountryChange(draft.key, 'Belgique');
+    page.onSchoolSearch(draft.key, 'ecole');
+    http.expectOne((request) => request.url.endsWith('/schools')).flush({ schools: [nouvelle, autre], nextCursor: null });
+
+    expect(page.resultsFor(page.blocks()[1]).map((school) => school.id)).toEqual([2]);
+
+    page.onSchoolPicked(draft.key, nouvelle);
+    expect(page.blocks()[1].schoolId).toBeNull();
+    expect(page.blockError(draft.key)).toBe('Cette école est déjà sur le profil.');
+  });
+
+  it('trouve une école par adresse validée côté back, sans proposer celle déjà choisie', () => {
+    page.addSchool();
+    const draft = page.blocks()[1];
+    page.onCountryChange(draft.key, 'Belgique');
+
+    page.onAddressSearch(draft.key, { lines: ['Avenue Hamoir', '1180 Uccle'], confirmed: false });
+    const first = http.expectOne((request) => request.url.endsWith('/schools/address-matches'));
+    expect(first.request.method).toBe('POST');
+    expect(first.request.body).toEqual({ country: 'Belgique', addressLines: ['Avenue Hamoir', '1180 Uccle'], confirmed: false });
+    first.flush({ status: 'NEEDS_CONFIRMATION', address: hamoir, schools: [] });
+    expect(page.addressFor(page.blocks()[1])?.status).toBe('NEEDS_CONFIRMATION');
+
+    page.onAddressSearch(draft.key, { lines: ['Avenue Hamoir', '1180 Uccle'], confirmed: true });
+    http.expectOne((request) => request.url.endsWith('/schools/address-matches'))
+      .flush({ status: 'RESOLVED', address: hamoir, schools: [nouvelle, autre] });
+    expect(page.addressFor(page.blocks()[1])?.schools.map((school) => school.id)).toEqual([2]);
+
+    page.onSchoolPicked(draft.key, autre);
+    expect(page.blocks()[1].schoolId).toBe(2);
+    expect(page.gradesFor(page.blocks()[1])).toEqual(['1e primaire']);
+  });
+
+  it('vide la recherche quand le pays change', () => {
+    page.addSchool();
+    const draft = page.blocks()[1];
+    page.onCountryChange(draft.key, 'Belgique');
+    page.onSchoolSearch(draft.key, 'autre');
+    http.expectOne((request) => request.url.endsWith('/schools')).flush({ schools: [autre], nextCursor: null });
+    page.onSchoolPicked(draft.key, autre);
+
+    page.onCountryChange(draft.key, 'France');
+    expect(page.blocks()[1].schoolId).toBeNull();
+    expect(page.resultsFor(page.blocks()[1])).toEqual([]);
+    expect(page.addressFor(page.blocks()[1])).toBeNull();
+  });
 
   it('montre les élèves et la matière au survol, et décoche sans bouton de confirmation', () => {
     const block = page.blocks()[0];
@@ -380,7 +473,3 @@ describe('TeacherSchoolsPage retrait enregistré', () => {
     http.expectNone(profileUrl);
   });
 });
-
-function select(value: string | number): MatSelectChange {
-  return { value, source: { value: null } } as unknown as MatSelectChange;
-}
