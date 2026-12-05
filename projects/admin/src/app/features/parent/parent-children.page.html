@@ -334,38 +334,22 @@
               </mat-select>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" class="full">
-              <mat-label>École</mat-label>
-              <input
-                matInput
-                data-testid="child-school-field"
-                name="school"
-                role="combobox"
-                aria-autocomplete="list"
-                [attr.aria-expanded]="schoolSuggestions().length > 0"
-                aria-controls="school-suggestions"
-                autocomplete="off"
-                [value]="schoolText()"
-                (input)="onSchoolInput($event)"
-                [disabled]="!country()"
-                placeholder="Nom de l'école"
+            <section class="school-field" data-testid="child-school-picker" aria-label="École">
+              <p class="label">École</p>
+              <app-school-picker
+                [countries]="schoolCountries()"
+                [country]="country()"
+                [countryEditable]="false"
+                [selected]="selectedSchool()"
+                [nameResults]="schoolResults()"
+                [addressResult]="addressMatch()"
+                [disabled]="saving()"
+                (nameSearch)="onSchoolNameSearch($event)"
+                (addressSearch)="onSchoolAddressSearch($event)"
+                (picked)="onSchoolPicked($event)"
+                (cleared)="onSchoolCleared()"
               />
-            </mat-form-field>
-            @if (schoolSuggestions().length > 0) {
-              <ul id="school-suggestions" class="suggestions" role="listbox">
-                @for (school of schoolSuggestions(); track school.id) {
-                  <li role="option" [attr.aria-selected]="school.id === schoolId() ? 'true' : 'false'">
-                    <button type="button" [attr.data-testid]="'school-' + school.id" (click)="onSchoolPicked(school)">{{ school.name }}</button>
-                  </li>
-                }
-              </ul>
-            }
-            @if (schoolNextCursor() !== null) {
-              <button mat-button type="button" data-testid="child-schools-more" (click)="moreSchools()">Voir plus d'écoles</button>
-            }
-            @if (country() && schoolId() === null && schoolText().trim().length < 2) {
-              <p class="hint">Tape au moins deux lettres du nom pour voir les écoles.</p>
-            }
+            </section>
 
             <mat-form-field appearance="outline" class="full">
               <mat-label>Classe</mat-label>

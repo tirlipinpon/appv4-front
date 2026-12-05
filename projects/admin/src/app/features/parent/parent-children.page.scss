@@ -298,6 +298,7 @@ form.invite.transfer {
   .mat-mdc-form-field {
     --mat-form-field-outlined-label-text-color: #c9d6ea;
     --mat-form-field-outlined-hover-label-text-color: #f3f6fb;
+    --mat-form-field-outlined-focus-label-text-color: #9eb6f2;
     --mat-form-field-outlined-input-text-color: #f3f6fb;
     --mat-form-field-outlined-outline-color: #9eb6f2;
     --mat-form-field-outlined-hover-outline-color: #f3f6fb;
@@ -306,6 +307,7 @@ form.invite.transfer {
     --mat-form-field-outlined-disabled-input-text-color: #c9d6ea;
     --mat-form-field-outlined-disabled-outline-color: #6d82a3;
     --mat-form-field-disabled-input-text-placeholder-color: #c9d6ea;
+    --mdc-outlined-text-field-focus-label-text-color: #9eb6f2;
     --mat-select-enabled-trigger-text-color: #f3f6fb;
     --mat-select-placeholder-text-color: #c9d6ea;
     --mat-select-enabled-arrow-color: #c9d6ea;
@@ -337,6 +339,14 @@ form.invite.transfer {
 
 .avatar-btn.selected {
   border-color: var(--app-primary);
+}
+
+.school-field {
+  margin: 0.25rem 0 1rem;
+}
+
+.school-field .label {
+  margin: 0 0 0.5rem;
 }
 
 .photo {

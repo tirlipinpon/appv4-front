@@ -31,11 +31,10 @@ const ui = {
   childSexGirl: 'child-sex-FILLE',
   childAgeField: 'child-age-field',
   childCountry: 'child-country',
-  childSchoolField: 'child-school-field',
+  schoolPickerName: 'school-picker-name',
   childGrade: 'child-grade',
   childPin: 'child-pin',
   childPinConfirm: 'child-pin-confirm',
-  childSchoolsMore: 'child-schools-more',
   childEdit: 'child-edit',
   childCopy: 'child-copy',
   childDeactivate: 'child-deactivate',
@@ -403,16 +402,14 @@ test('la recherche de matieres passe a la page suivante puis revient', async ({ 
   await expect(offerCard(page, 22)).toHaveCount(0);
 });
 
-test('le parent voit plus d ecoles dans le formulaire', async ({ page }) => {
+test('le parent cherche l ecole par nom dans le formulaire', async ({ page }) => {
   await signIn(page, parentWorld(), 'parent');
   await page.goto('/parent/enfants');
   await page.getByTestId(ui.childAdd).click();
   await chooseText(page, ui.childCountry, 'Belgique');
-  await page.getByTestId(ui.childSchoolField).fill('École');
-  await expect(page.getByTestId('school-1')).toContainText('École Nouvelle');
-  await expect(page.getByTestId('school-2')).toHaveCount(0);
-  await page.getByTestId(ui.childSchoolsMore).click();
-  await expect(page.getByTestId('school-2')).toContainText('École du Parc');
+  await page.getByTestId(ui.schoolPickerName).fill('École');
+  await expect(page.getByTestId('school-picker-result-1')).toContainText('École Nouvelle');
+  await expect(page.getByTestId('school-picker-result-2')).toContainText('École du Parc');
 });
 
 test('demander l espace professeur ouvre la page d attente', async ({ page }) => {
@@ -521,8 +518,8 @@ async function fillChild(page: Page, names: { firstName: string; lastName: strin
   await chooseTestId(page, ui.childSexField, ui.childSexGirl);
   await page.getByTestId(ui.childAgeField).fill('8');
   await chooseText(page, ui.childCountry, 'Belgique');
-  await page.getByTestId(ui.childSchoolField).fill('École');
-  await page.getByTestId('school-1').click();
+  await page.getByTestId(ui.schoolPickerName).fill('École');
+  await page.getByTestId('school-picker-result-1').click();
   await chooseText(page, ui.childGrade, 'CE1');
   await page.getByTestId('child-avatar-fox').click();
   await page.getByTestId(ui.childPin).fill('1234');
@@ -669,13 +666,15 @@ async function handleApi(route: Route, world: World): Promise<void> {
     await fulfill(route, 200, null);
     return;
   }
+  if (path === '/schools/countries' && method === 'GET') {
+    await fulfill(route, 200, { countries: [...new Set(SCHOOLS.map((school) => school.country))] });
+    return;
+  }
   if (path === '/schools' && method === 'GET') {
     const query = (url.searchParams.get('query') ?? '').trim().toLowerCase();
-    const afterId = Number(url.searchParams.get('afterId') ?? '0');
+    const limit = Number(url.searchParams.get('limit') ?? '40');
     const found = SCHOOLS.filter((school) => school.name.toLowerCase().includes(query));
-    const pageSchools = afterId === 0 ? found.slice(0, 1) : found.filter((school) => school.id > afterId);
-    const nextCursor = afterId === 0 && found.length > 1 ? found[0].id : null;
-    await fulfill(route, 200, { schools: pageSchools, nextCursor });
+    await fulfill(route, 200, { schools: found.slice(0, limit), nextCursor: null });
     return;
   }
 
