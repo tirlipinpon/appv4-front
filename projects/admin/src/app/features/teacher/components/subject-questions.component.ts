@@ -27,6 +27,8 @@ import {
 } from '@appv4/ui';
 
 import type { TeacherSubjectFollowersResponse } from '../../../core/api/api-models';
+import { resolveShape } from '../../../core/screen-preferences/screen-preferences';
+import { ScreenPreferencesService } from '../../../core/screen-preferences/screen-preferences.service';
 import { UnsavedChangesRegistry } from '../../../core/unsaved-changes/unsaved-changes.registry';
 import { httpErrorMessage } from '../../../shared/http-error-message/http-error-message';
 import { TeacherQuestionsService } from '../data-access/teacher-questions.service';
@@ -132,6 +134,7 @@ interface FormChoice {
 })
 export class SubjectQuestionsComponent implements OnInit {
   private readonly api = inject(TeacherQuestionsService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly unsaved = inject(UnsavedChangesRegistry);
   private loadSeq = 0;
@@ -263,7 +266,7 @@ export class SubjectQuestionsComponent implements OnInit {
           this.gamificationLevels.set(levels);
           this.catalogDefaults = copyDraft(defaults);
           if (this.editingId() == null && this.gamification() == null) {
-            this.gamification.set(copyDraft(defaults));
+            this.gamification.set(copyDraft(this.preferredNewGamification(defaults)));
           }
         },
         error: (err: HttpErrorResponse) => {
@@ -293,7 +296,16 @@ export class SubjectQuestionsComponent implements OnInit {
           });
           this.forms.set(forms);
           this.formsLoading.set(false);
-          if (forms.length === 1) {
+          if (this.editingId() != null) {
+            return;
+          }
+          const remembered = resolveShape(
+            this.screenPrefs.teacherShape(),
+            forms.map((form) => form.code),
+          );
+          if (remembered) {
+            this.selectedCode.set(remembered);
+          } else if (forms.length === 1) {
             this.selectedCode.set(forms[0].code);
           }
         },
@@ -318,6 +330,7 @@ export class SubjectQuestionsComponent implements OnInit {
       void this.cancelEdit();
     }
     this.selectedCode.set(code);
+    this.screenPrefs.setTeacherShape(code);
     this.simonChecked.set(false);
     this.error.set(null);
   }
@@ -1179,7 +1192,7 @@ export class SubjectQuestionsComponent implements OnInit {
     if (!game || !Number.isInteger(attempts)) {
       return;
     }
-    this.gamification.set(withAttempts(game, attempts, this.gamificationLevels()));
+    this.applyGamificationDraft(withAttempts(game, attempts, this.gamificationLevels()));
   }
 
   setDifficultyIndex(raw: string): void {
@@ -1190,7 +1203,7 @@ export class SubjectQuestionsComponent implements OnInit {
     if (!game || !level) {
       return;
     }
-    this.gamification.set(withDifficulty(game, level));
+    this.applyGamificationDraft(withDifficulty(game, level));
   }
 
   setCustomize(enabled: boolean): void {
@@ -1199,7 +1212,7 @@ export class SubjectQuestionsComponent implements OnInit {
     if (!game) {
       return;
     }
-    this.gamification.set(withCustomize(game, enabled, this.gamificationLevels()));
+    this.applyGamificationDraft(withCustomize(game, enabled, this.gamificationLevels()));
   }
 
   setGamificationPoint(index: number, raw: string): void {
@@ -1208,7 +1221,7 @@ export class SubjectQuestionsComponent implements OnInit {
     if (!game) {
       return;
     }
-    this.gamification.set(withPoint(game, index, raw));
+    this.applyGamificationDraft(withPoint(game, index, raw));
   }
 
   setGamificationDisabled(disabled: boolean): void {
@@ -1217,7 +1230,7 @@ export class SubjectQuestionsComponent implements OnInit {
     if (!game) {
       return;
     }
-    this.gamification.set(withDisabled(game, disabled));
+    this.applyGamificationDraft(withDisabled(game, disabled));
   }
 
   toggleSelected(id: number, checked: boolean): void {
@@ -1407,8 +1420,27 @@ export class SubjectQuestionsComponent implements OnInit {
     this.simonElements.set(emptySimonElements());
     this.simonSequence.set([]);
     this.simonChecked.set(false);
-    this.gamification.set(this.catalogDefaults ? copyDraft(this.catalogDefaults) : null);
+    const defaults = this.catalogDefaults;
+    this.gamification.set(defaults ? copyDraft(this.preferredNewGamification(defaults)) : null);
+    const rememberedShape = resolveShape(
+      this.screenPrefs.teacherShape(),
+      this.forms().map((form) => form.code),
+    );
+    if (rememberedShape) {
+      this.selectedCode.set(rememberedShape);
+    }
     this.error.set(null);
+  }
+
+  private applyGamificationDraft(draft: GamificationDraft): void {
+    this.gamification.set(draft);
+    this.screenPrefs.setTeacherGamification(copyDraft(draft));
+  }
+
+  /** Prefs locales pour une nouvelle question ; sinon barème catalogue API. */
+  private preferredNewGamification(defaults: GamificationDraft): GamificationDraft {
+    const stored = this.screenPrefs.teacherGamification();
+    return stored ?? defaults;
   }
 
   save(): void {

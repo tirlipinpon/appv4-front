@@ -11,7 +11,7 @@ import { ARRIVAL } from '../../shared/arrival/arrival-steps';
 import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { landingPath } from '../../core/auth/space-landing';
+import { ScreenPreferencesService } from '../../core/screen-preferences/screen-preferences.service';
 import { evaluatePasswordRules, isPasswordValid } from '../../shared/password-rules/password-rules';
 import { EMAIL_FORMAT_MESSAGE, isPlausibleEmail } from '../../shared/email-format/email-format';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
@@ -41,6 +41,7 @@ export class SignupPage {
   protected readonly arrival = ARRIVAL.signup;
   private readonly signupApi = inject(SignupService);
   private readonly auth = inject(AuthService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly router = inject(Router);
 
   displayName = '';
@@ -78,7 +79,7 @@ export class SignupPage {
       next: (res) => {
         this.auth.setToken(res.token);
         this.loading.set(false);
-        void this.router.navigateByUrl(landingPath(this.auth.session()));
+        void this.router.navigateByUrl(this.screenPrefs.landingUrlForSession());
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);

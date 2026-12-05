@@ -6,7 +6,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ArrivalFrame } from '../../../shared/arrival/arrival-frame';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { landingPath } from '../../../core/auth/space-landing';
+import { ScreenPreferencesService } from '../../../core/screen-preferences/screen-preferences.service';
 import { connectOAuthCallback, type OAuthCallbackCopy } from '../data-access/oauth-callback';
 import { FacebookOAuthService } from '../data-access/facebook-oauth.service';
 
@@ -32,6 +32,7 @@ export class FacebookCallbackPage implements OnInit {
   private readonly router = inject(Router);
   private readonly facebookOAuth = inject(FacebookOAuthService);
   private readonly auth = inject(AuthService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly message = signal('Connexion Facebook…');
@@ -51,7 +52,7 @@ export class FacebookCallbackPage implements OnInit {
       },
       onSuccess: (token) => {
         this.auth.setToken(token);
-        void this.router.navigateByUrl(landingPath(this.auth.session()));
+        void this.router.navigateByUrl(this.screenPrefs.landingUrlForSession());
       },
       onExchangeError: (error) => {
         void this.router.navigate(['/login'], { queryParams: { error } });

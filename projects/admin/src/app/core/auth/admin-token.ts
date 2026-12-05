@@ -4,6 +4,8 @@ export type { SpaceRole } from './space-roles';
 
 /** Lecture du jeton : source de l'espace affiché (SCRUM-125). */
 export interface AdminTokenSession {
+  /** Claim JWT `sub` — clé des préférences d’écran (ADMIN-41). */
+  sub: string | null;
   activeRole: SpaceRole | null;
   roles: SpaceRole[];
   pendingTeacher: boolean;
@@ -12,6 +14,7 @@ export interface AdminTokenSession {
 }
 
 const EMPTY_SESSION: AdminTokenSession = {
+  sub: null,
   activeRole: null,
   roles: [],
   pendingTeacher: false,
@@ -30,7 +33,9 @@ export function readAdminToken(token: string | null, nowMs = Date.now()): AdminT
   const activeRole = isSpaceRole(json['activeRole']) ? json['activeRole'] : null;
   const rawRoles = Array.isArray(json['roles']) ? json['roles'] : [];
   const roles = rawRoles.filter(isSpaceRole);
+  const sub = typeof json['sub'] === 'string' && json['sub'].length > 0 ? json['sub'] : null;
   return {
+    sub,
     activeRole,
     roles,
     pendingTeacher: json['pendingTeacher'] === true,
