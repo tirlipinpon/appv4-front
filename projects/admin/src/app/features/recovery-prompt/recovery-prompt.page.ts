@@ -9,8 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { ARRIVAL } from '../../shared/arrival/arrival-steps';
 import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 
-import { AuthService } from '../../core/auth/auth.service';
-import { landingPath } from '../../core/auth/space-landing';
+import { ScreenPreferencesService } from '../../core/screen-preferences/screen-preferences.service';
 import { EMAIL_FORMAT_MESSAGE, isPlausibleEmail } from '../../shared/email-format/email-format';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { RecoveryPromptService } from './data-access/recovery-prompt.service';
@@ -36,7 +35,7 @@ import { RecoveryPromptService } from './data-access/recovery-prompt.service';
 export class RecoveryPromptPage implements OnInit {
   protected readonly arrival = ARRIVAL.contact;
   private readonly api = inject(RecoveryPromptService);
-  private readonly auth = inject(AuthService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly router = inject(Router);
 
   readonly sentence = signal<string | null>(null);
@@ -114,6 +113,6 @@ export class RecoveryPromptPage implements OnInit {
   }
 
   private leave(): void {
-    void this.router.navigateByUrl(landingPath(this.auth.session()));
+    void this.router.navigateByUrl(this.screenPrefs.landingUrlForSession());
   }
 }

@@ -14,7 +14,7 @@ import { environment } from '../../../environments/environment';
 import { ARRIVAL } from '../../shared/arrival/arrival-steps';
 import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 import { AuthService } from '../../core/auth/auth.service';
-import { landingPath } from '../../core/auth/space-landing';
+import { ScreenPreferencesService } from '../../core/screen-preferences/screen-preferences.service';
 import { EMAIL_FORMAT_MESSAGE, isPlausibleEmail } from '../../shared/email-format/email-format';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { FacebookOAuthService } from './data-access/facebook-oauth.service';
@@ -79,6 +79,7 @@ const DEV_DEFAULT_PROFILE = DEV_LOGIN_PROFILES[1] ?? null;
 })
 export class LoginPage implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly loginApi = inject(LoginService);
@@ -183,7 +184,7 @@ export class LoginPage implements OnInit {
         next: (res) => {
           this.auth.setToken(res.token);
           this.loading.set(false);
-          void this.router.navigateByUrl(landingPath(this.auth.session()));
+          void this.router.navigateByUrl(this.screenPrefs.landingUrlForSession());
         },
         error: (err: HttpErrorResponse) => {
           this.loading.set(false);

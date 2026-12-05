@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PROTOTYPE — préférences d’écran (ADMIN-41 / LEARN-80) throwaway</title>
+    <!--
+      Question: le modèle « une préférence d’écran par compte (sub), scindée par
+      espace, allowlist, restore silencieux, gamification seulement en création »
+      tient-il les cas awkward (autre compte, path interdit, id disparu, question
+      enfant sans réponses) ?
+
+      LOGIC proto — pas de look UI. Aucune persistence réelle (mémoire seule).
+      Pas branché sur Angular.
+    -->
+    <style>
+      :root {
+        --bg: #f3f5f8;
+        --card: #fff;
+        --text: #1b2433;
+        --muted: #5a6a80;
+        --line: #d7dee8;
+        --accent: #1f6b4a;
+        --accent-soft: #e6f4ec;
+        --warn: #8a5a00;
+        --warn-bg: #fff6e0;
+        --font: "Segoe UI", system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+      }
+      .banner {
+        border-bottom: 1px dashed #b8860b;
+        background: var(--warn-bg);
+        color: var(--warn);
+        padding: 0.65rem 1rem;
+        font-size: 0.92rem;
+      }
+      main {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 1.25rem 1rem 3rem;
+      }
+      h1 {
+        font-size: 1.35rem;
+        margin: 0 0 0.35rem;
+      }
+      .lead {
+        color: var(--muted);
+        margin: 0 0 1.25rem;
+        max-width: 58ch;
+      }
+      .grid {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: 1fr;
+      }
+      @media (min-width: 860px) {
+        .grid {
+          grid-template-columns: 1.1fr 0.9fr;
+          align-items: start;
+        }
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 1rem 1.1rem;
+      }
+      .panel h2 {
+        margin: 0 0 0.75rem;
+        font-size: 1.05rem;
+      }
+      .state dl {
+        display: grid;
+        grid-template-columns: 9.5rem 1fr;
+        gap: 0.35rem 0.75rem;
+        margin: 0;
+        font-size: 0.92rem;
+      }
+      .state dt {
+        color: var(--muted);
+      }
+      .state dd {
+        margin: 0;
+        font-family: ui-monospace, Consolas, monospace;
+        word-break: break-word;
+      }
+      .changed {
+        background: var(--accent-soft);
+        outline: 2px solid #b7dfc8;
+        border-radius: 4px;
+        padding: 0.05rem 0.25rem;
+      }
+      .log {
+        margin-top: 0.9rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+        min-height: 1.3rem;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      button {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 8px;
+        padding: 0.4rem 0.7rem;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #9aabbf;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-bottom: 0.75rem;
+      }
+      .tabs button.active {
+        background: var(--accent-soft);
+        border-color: #8ec9a8;
+      }
+      .scenario p {
+        margin: 0 0 0.75rem;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .steps {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+      .steps button[disabled] {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .hint {
+        margin-top: 0.85rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="banner">
+      PROTOTYPE jetable — ADMIN-41 / LEARN-80 · modèle de préférences d’écran ·
+      mémoire seule (pas de localStorage réel)
+    </div>
+    <main>
+      <h1>Préférences d’écran — est-ce que le modèle tient ?</h1>
+      <p class="lead">
+        Un blob par compte (<code>sub</code>), scindé Parent / Professeur côté
+        admin ; allowlist ; restore silencieux au login ; forme + gamification
+        seulement pour une <em>nouvelle</em> question ; enfant : URL de jeu
+        restaurée, réponses vides.
+      </p>
+
+      <div class="grid">
+        <section class="panel state" aria-live="polite">
+          <h2>État courant</h2>
+          <dl id="state-view"></dl>
+          <p class="log" id="last-change"></p>
+        </section>
+
+        <section class="panel">
+          <h2>Scénarios guidés</h2>
+          <div class="tabs" id="scenario-tabs"></div>
+          <div class="scenario" id="scenario-body"></div>
+        </section>
+      </div>
+
+      <section class="panel" style="margin-top: 1rem">
+        <h2>Free-play</h2>
+        <div class="actions" id="free-play"></div>
+        <p class="hint">
+          Chaque clic met à jour l’état ci-dessus. Compare Parent vs Professeur,
+          tony vs test1, path hors liste, matière disparue.
+        </p>
+      </section>
+    </main>
+
+    <script>
+      /**
+       * Module portable (lift candidat pour le vrai module préférences d’écran).
+       * Pas de DOM ici.
+       */
+      const PARENT_ALLOW = new Set([
+        "/parent",
+        "/parent/enfants",
+        "/parent/profil",
+        "/parent/matieres",
+      ]);
+      const TEACHER_ALLOW = new Set([
+        "/teacher",
+        "/teacher/profil",
+        "/teacher/ecoles",
+        "/teacher/eleves",
+        "/teacher/matieres",
+        "/teacher/questions",
+      ]);
+      const LEARN_ALLOW = [
+        /^\/home$/,
+        /^\/learn$/,
+        /^\/learn\/[^/]+$/,
+        /^\/learn\/[^/]+\/questions$/,
+        /^\/learn\/[^/]+\/play\/[^/]+$/,
+        /^\/rewards$/,
+        /^\/ranking$/,
+        /^\/profile$/,
+      ];
+
+      function emptyAdminBlob() {
+        return {
+          parent: { lastPath: "/parent", toggles: {}, subjectId: null, shape: null, gamification: null },
+          teacher: { lastPath: "/teacher", toggles: {}, subjectId: null, shape: null, gamification: null },
+        };
+      }
+
+      function emptyLearnBlob() {
+        return { lastPath: "/home", toggles: {}, playAnswers: null };
+      }
+
+      function createStore() {
+        return { accounts: Object.create(null), session: null };
+      }
+
+      function login(store, { app, sub, space }) {
+        const next = structuredClone(store);
+        if (!next.accounts[sub]) {
+          next.accounts[sub] =
+            app === "learn" ? { app: "learn", data: emptyLearnBlob() } : { app: "admin", data: emptyAdminBlob() };
+        }
+        next.session = { app, sub, space: space || null, screen: null, draftAnswers: [], mode: null };
+        return restoreLanding(next);
+      }
+
+      function logout(store) {
+        const next = structuredClone(store);
+        next.session = null;
+        return next;
+      }
+
+      function allowlisted(app, space, path) {
+        if (app === "learn") return LEARN_ALLOW.some((re) => re.test(path));
+        if (space === "parent") return PARENT_ALLOW.has(path);
+        if (space === "teacher") return TEACHER_ALLOW.has(path);
+        return false;
+      }
+
+      function spaceHome(space) {
+        return space === "parent" ? "/parent" : "/teacher";
+      }
+
+      function restoreLanding(store) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s) return next;
+        const acc = next.accounts[s.sub];
+        if (s.app === "learn") {
+          const path = acc.data.lastPath;
+          s.screen = allowlisted("learn", null, path) ? path : "/home";
+          s.draftAnswers = [];
+          s.mode = "restored";
+          return next;
+        }
+        const slice = acc.data[s.space];
+        const path = slice.lastPath;
+        s.screen = allowlisted("admin", s.space, path) ? path : spaceHome(s.space);
+        s.mode = "restored";
+        return next;
+      }
+
+      function navigate(store, path) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s) return next;
+        s.screen = path;
+        s.mode = "navigated";
+        const acc = next.accounts[s.sub];
+        if (s.app === "learn") {
+          if (allowlisted("learn", null, path)) acc.data.lastPath = path;
+          s.draftAnswers = [];
+          return next;
+        }
+        if (allowlisted("admin", s.space, path)) {
+          acc.data[s.space].lastPath = path;
+        }
+        return next;
+      }
+
+      function clickActiveSpaceHome(store) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s || s.app !== "admin") return next;
+        const home = spaceHome(s.space);
+        s.screen = home;
+        next.accounts[s.sub].data[s.space].lastPath = home;
+        s.mode = "space-home-reset";
+        return next;
+      }
+
+      function switchSpace(store, space) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s || s.app !== "admin") return next;
+        s.space = space;
+        return restoreLanding(next);
+      }
+
+      function setToggle(store, key, open) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s) return next;
+        const acc = next.accounts[s.sub];
+        if (s.app === "learn") acc.data.toggles[key] = open;
+        else acc.data[s.space].toggles[key] = open;
+        s.mode = "toggle";
+        return next;
+      }
+
+      function setTeacherSubject(store, subjectId) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s || s.space !== "teacher") return next;
+        next.accounts[s.sub].data.teacher.subjectId = subjectId;
+        s.mode = "subject";
+        return next;
+      }
+
+      function setTeacherShape(store, shape) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s || s.space !== "teacher") return next;
+        next.accounts[s.sub].data.teacher.shape = shape;
+        s.mode = "shape";
+        return next;
+      }
+
+      function setGamification(store, values) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s || s.space !== "teacher") return next;
+        next.accounts[s.sub].data.teacher.gamification = values;
+        s.mode = "gamification";
+        return next;
+      }
+
+      function openNewQuestion(store, apiSubjects, apiShapes) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s || s.space !== "teacher") return next;
+        const t = next.accounts[s.sub].data.teacher;
+        const subjectOk = t.subjectId && apiSubjects.includes(t.subjectId) ? t.subjectId : null;
+        const shapeOk = t.shape && apiShapes.includes(t.shape) ? t.shape : null;
+        s.screen = "/teacher/questions";
+        s.mode = "new-question";
+        s.applied = {
+          subjectId: subjectOk,
+          shape: shapeOk,
+          gamification: t.gamification,
+          source: "prefs-for-new",
+        };
+        return next;
+      }
+
+      function openEditQuestion(store, question) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s || s.space !== "teacher") return next;
+        s.screen = "/teacher/questions";
+        s.mode = "edit-question";
+        s.applied = {
+          subjectId: question.subjectId,
+          shape: question.shape,
+          gamification: question.gamification,
+          source: "api-question",
+        };
+        return next;
+      }
+
+      function typeChildAnswer(store, text) {
+        const next = structuredClone(store);
+        const s = next.session;
+        if (!s || s.app !== "learn") return next;
+        s.draftAnswers = [...s.draftAnswers, text];
+        s.mode = "typing";
+        return next;
+      }
+
+      function snapshotPrefs(store, sub) {
+        const acc = store.accounts[sub];
+        return acc ? structuredClone(acc.data) : null;
+      }
+
+      // —— UI throwaway ——
+      let store = createStore();
+      let lastNote = "Démarre un scénario ou un free-play.";
+      let changedKeys = new Set();
+      let scenarioIndex = 0;
+      let stepIndex = 0;
+
+      const API_SUBJECTS = ["subj-fr", "subj-math"];
+      const API_SHAPES = ["MCQ", "TRUE_FALSE"];
+
+      const actions = {
+        "login-tony-teacher": () => login(store, { app: "admin", sub: "tony", space: "teacher" }),
+        "login-tony-parent": () => login(store, { app: "admin", sub: "tony", space: "parent" }),
+        "login-test1-parent": () => login(store, { app: "admin", sub: "test1", space: "parent" }),
+        "login-akira": () => login(store, { app: "learn", sub: "akira", space: null }),
+        logout: () => logout(store),
+        "nav-teacher-questions": () => navigate(store, "/teacher/questions"),
+        "nav-teacher-eleves": () => navigate(store, "/teacher/eleves"),
+        "nav-teacher-eleves-child": () => navigate(store, "/teacher/eleves/child-9"),
+        "nav-parent-matieres": () => navigate(store, "/parent/matieres"),
+        "nav-parent-suivis": () => navigate(store, "/parent/suivis"),
+        "nav-learn-play": () => navigate(store, "/learn/subj-fr/play/q-42"),
+        "space-parent": () => switchSpace(store, "parent"),
+        "space-teacher": () => switchSpace(store, "teacher"),
+        "space-home-click": () => clickActiveSpaceHome(store),
+        "toggle-eleves-open": () => setToggle(store, "eleves.school-1", true),
+        "toggle-eleves-close": () => setToggle(store, "eleves.school-1", false),
+        "subject-fr": () => setTeacherSubject(store, "subj-fr"),
+        "subject-gone": () => setTeacherSubject(store, "subj-deleted"),
+        "shape-mcq": () => setTeacherShape(store, "MCQ"),
+        "gami-easy": () => setGamification(store, { attempts: 3, difficulty: "EASY", points: 1, disabled: false }),
+        "open-new": () => openNewQuestion(store, API_SUBJECTS, API_SHAPES),
+        "open-edit": () =>
+          openEditQuestion(store, {
+            subjectId: "subj-math",
+            shape: "TRUE_FALSE",
+            gamification: { attempts: 1, difficulty: "HARD", points: 5, disabled: false },
+          }),
+        "type-answer": () => typeChildAnswer(store, "ma réponse"),
+        restore: () => restoreLanding(store),
+      };
+
+      const actionLabels = {
+        "login-tony-teacher": "Connexion tony · Professeur",
+        "login-tony-parent": "Connexion tony · Parent",
+        "login-test1-parent": "Connexion test1 · Parent",
+        "login-akira": "Connexion Akira (enfant)",
+        logout: "Déconnexion (prefs gardées)",
+        "nav-teacher-questions": "Aller → Questions",
+        "nav-teacher-eleves": "Aller → Élèves",
+        "nav-teacher-eleves-child": "Aller → Élèves / enfant (hors allowlist)",
+        "nav-parent-matieres": "Aller → Matières parent",
+        "nav-parent-suivis": "Aller → Suivis (hors allowlist)",
+        "nav-learn-play": "Aller → question en jeu",
+        "space-parent": "Basculer espace Parent",
+        "space-teacher": "Basculer espace Professeur",
+        "space-home-click": "Clic onglet espace déjà actif → accueil",
+        "toggle-eleves-open": "Ouvrir panneau école (élèves)",
+        "toggle-eleves-close": "Fermer panneau école",
+        "subject-fr": "Choisir matière Français",
+        "subject-gone": "Mémoriser matière disparue",
+        "shape-mcq": "Choisir forme MCQ",
+        "gami-easy": "Régler gamification Facile",
+        "open-new": "Ouvrir nouvelle question (applique prefs)",
+        "open-edit": "Ouvrir édition question (API gagne)",
+        "type-answer": "Enfant tape une réponse",
+        restore: "Relire landing depuis prefs",
+      };
+
+      const scenarios = [
+        {
+          id: "dual",
+          title: "Dual-rôle : pages séparées",
+          blurb: "Tony mémorise Questions en prof et Matières en parent. Un re-login dans chaque espace rouvre la bonne page.",
+          steps: [
+            { action: "login-tony-teacher", note: "Tony arrive en professeur (défaut /teacher)." },
+            { action: "nav-teacher-questions", note: "Dernière page prof = /teacher/questions." },
+            { action: "space-parent", note: "Espace parent : landing parent (encore /parent)." },
+            { action: "nav-parent-matieres", note: "Dernière page parent = /parent/matieres." },
+            { action: "logout", note: "Déconnexion : le blob tony reste." },
+            { action: "login-tony-teacher", note: "Reconnexion prof → Questions, pas Matières." },
+            { action: "space-parent", note: "Basculer parent → Matières (pas Questions)." },
+          ],
+        },
+        {
+          id: "allow",
+          title: "Allowlist & reset accueil",
+          blurb: "Un path enfant détaillé ou Suivis n’est pas une landing durable. Clic sur l’onglet déjà actif = accueil mémorisé.",
+          steps: [
+            { action: "login-tony-teacher", note: "Session prof." },
+            { action: "nav-teacher-eleves-child", note: "Path hors liste : écran bouge, lastPath ne suit pas." },
+            { action: "logout", note: "Logout." },
+            { action: "login-tony-teacher", note: "Restore → toujours /teacher (pas /eleves/child)." },
+            { action: "nav-teacher-eleves", note: "Élèves (allowlist) mémorisé." },
+            { action: "space-home-click", note: "Onglet actif recliqué → /teacher devient lastPath." },
+          ],
+        },
+        {
+          id: "questions",
+          title: "Matière / forme / gamification",
+          blurb: "Prefs préremplissent une nouvelle question. Une édition lit l’API. Une matière disparue est ignorée.",
+          steps: [
+            { action: "login-tony-teacher", note: "Session." },
+            { action: "nav-teacher-questions", note: "Sur Questions." },
+            { action: "subject-fr", note: "Matière FR mémorisée." },
+            { action: "shape-mcq", note: "Forme MCQ mémorisée." },
+            { action: "gami-easy", note: "Gamification Facile mémorisée." },
+            { action: "open-new", note: "Nouvelle question → prefs appliquées (source prefs-for-new)." },
+            { action: "open-edit", note: "Édition → API (math / Vrai-faux / HARD), pas les prefs." },
+            { action: "subject-gone", note: "Id disparu stocké." },
+            { action: "open-new", note: "Nouvelle question → subjectId null (pas d’invention)." },
+          ],
+        },
+        {
+          id: "accounts",
+          title: "Isolation des comptes",
+          blurb: "test1 ne reprend pas la landing de tony sur le même navigateur.",
+          steps: [
+            { action: "login-tony-parent", note: "Tony parent." },
+            { action: "nav-parent-matieres", note: "Tony → Matières." },
+            { action: "logout", note: "Logout tony." },
+            { action: "login-test1-parent", note: "test1 → /parent (pas Matières de tony)." },
+          ],
+        },
+        {
+          id: "child",
+          title: "Enfant : play sans réponses",
+          blurb: "Akira retrouve l’URL de question ; une réponse tapée avant logout ne revient pas.",
+          steps: [
+            { action: "login-akira", note: "Akira sur /home." },
+            { action: "nav-learn-play", note: "Sur play q-42 — lastPath mémorisé." },
+            { action: "type-answer", note: "Réponse en mémoire de session seulement." },
+            { action: "logout", note: "Logout : draftAnswers ne sont pas dans le blob." },
+            { action: "login-akira", note: "Restore play q-42, draftAnswers = []." },
+          ],
+        },
+      ];
+
+      function applyAction(id, note) {
+        const before = JSON.stringify({
+          session: store.session,
+          prefs: store.session ? snapshotPrefs(store, store.session.sub) : null,
+        });
+        store = actions[id]();
+        const after = JSON.stringify({
+          session: store.session,
+          prefs: store.session ? snapshotPrefs(store, store.session.sub) : null,
+        });
+        changedKeys = diffKeys(before, after);
+        lastNote = note || actionLabels[id];
+        render();
+      }
+
+      function diffKeys(a, b) {
+        // simple: mark session.screen / mode / applied / prefs paths when string differs
+        const keys = new Set();
+        if (a !== b) {
+          keys.add("session.screen");
+          keys.add("session.mode");
+          keys.add("session.applied");
+          keys.add("session.draftAnswers");
+          keys.add("prefs");
+        }
+        return keys;
+      }
+
+      function mark(key, value) {
+        const cls = changedKeys.has(key) ? "changed" : "";
+        return `<dd class="${cls}">${escapeHtml(value)}</dd>`;
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;");
+      }
+
+      function fmt(v) {
+        if (v == null) return "—";
+        if (typeof v === "string") return v;
+        return JSON.stringify(v);
+      }
+
+      function renderState() {
+        const s = store.session;
+        const prefs = s ? snapshotPrefs(store, s.sub) : null;
+        const rows = [];
+        rows.push(["Compte (sub)", s ? s.sub : "—", "session.sub"]);
+        rows.push(["App", s ? s.app : "—", "session.app"]);
+        rows.push(["Espace actif", s && s.space ? s.space : "—", "session.space"]);
+        rows.push(["Écran affiché", s ? s.screen : "—", "session.screen"]);
+        rows.push(["Mode", s ? s.mode : "—", "session.mode"]);
+        rows.push(["Réponses draft", s ? fmt(s.draftAnswers) : "—", "session.draftAnswers"]);
+        rows.push(["Appliqué (forme…)", s && s.applied ? fmt(s.applied) : "—", "session.applied"]);
+        if (prefs && s?.app === "admin") {
+          rows.push(["Prefs parent.lastPath", prefs.parent.lastPath, "prefs"]);
+          rows.push(["Prefs teacher.lastPath", prefs.teacher.lastPath, "prefs"]);
+          rows.push(["Prefs teacher.subject", fmt(prefs.teacher.subjectId), "prefs"]);
+          rows.push(["Prefs teacher.shape", fmt(prefs.teacher.shape), "prefs"]);
+          rows.push(["Prefs teacher.gami", fmt(prefs.teacher.gamification), "prefs"]);
+          rows.push(["Prefs teacher.toggles", fmt(prefs.teacher.toggles), "prefs"]);
+        } else if (prefs && s?.app === "learn") {
+          rows.push(["Prefs lastPath", prefs.lastPath, "prefs"]);
+          rows.push(["Prefs toggles", fmt(prefs.toggles), "prefs"]);
+        } else {
+          rows.push(["Prefs compte", "—", "prefs"]);
+        }
+        const other = Object.keys(store.accounts).filter((k) => !s || k !== s.sub);
+        rows.push([
+          "Autres comptes en mémoire",
+          other.length ? other.join(", ") : "aucun",
+          "prefs",
+        ]);
+
+        document.getElementById("state-view").innerHTML = rows
+          .map(([label, value, key]) => {
+            const cls = changedKeys.has(key) ? "changed" : "";
+            return `<dt>${escapeHtml(label)}</dt><dd class="${cls}">${escapeHtml(value)}</dd>`;
+          })
+          .join("");
+        document.getElementById("last-change").textContent = lastNote;
+      }
+
+      function renderScenarios() {
+        const tabs = document.getElementById("scenario-tabs");
+        tabs.innerHTML = scenarios
+          .map(
+            (sc, i) =>
+              `<button type="button" class="${i === scenarioIndex ? "active" : ""}" data-sc="${i}">${escapeHtml(sc.title)}</button>`,
+          )
+          .join("");
+        tabs.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            scenarioIndex = Number(btn.dataset.sc);
+            stepIndex = 0;
+            store = createStore();
+            lastNote = "Scénario réinitialisé — enchaîne les étapes.";
+            changedKeys = new Set();
+            render();
+          });
+        });
+
+        const sc = scenarios[scenarioIndex];
+        const body = document.getElementById("scenario-body");
+        body.innerHTML = `<p>${escapeHtml(sc.blurb)}</p><div class="steps"></div>`;
+        const stepsEl = body.querySelector(".steps");
+        sc.steps.forEach((step, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = `${i + 1}. ${actionLabels[step.action]}`;
+          b.disabled = i !== stepIndex;
+          if (i === stepIndex) b.classList.add("primary");
+          b.addEventListener("click", () => {
+            if (i !== stepIndex) return;
+            stepIndex = Math.min(stepIndex + 1, sc.steps.length);
+            applyAction(step.action, step.note);
+          });
+          stepsEl.appendChild(b);
+        });
+      }
+
+      function renderFree() {
+        const el = document.getElementById("free-play");
+        el.innerHTML = "";
+        Object.keys(actions).forEach((id) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = actionLabels[id];
+          b.addEventListener("click", () => applyAction(id));
+          el.appendChild(b);
+        });
+      }
+
+      function render() {
+        renderState();
+        renderScenarios();
+        renderFree();
+      }
+
+      render();
+    </script>
+  </body>
+</html>

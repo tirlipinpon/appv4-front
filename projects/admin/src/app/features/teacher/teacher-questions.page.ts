@@ -4,6 +4,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import type { TeacherSubjectsResponse } from '../../core/api/api-models';
 import { SpaceHeader } from '../../core/layout/space-header';
 import { SpaceTrailNames } from '../../core/layout/space-trail';
+import { ScreenPreferencesService } from '../../core/screen-preferences/screen-preferences.service';
+import { resolveSubjectId } from '../../core/screen-preferences/screen-preferences';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 import { SubjectIconViewComponent } from '../../shared/subject-icons/subject-icon-view.component';
 import { QuestionDestination, SubjectQuestionsComponent } from './components/subject-questions.component';
@@ -45,6 +47,7 @@ interface SchoolBlock {
 })
 export class TeacherQuestionsPage implements OnInit {
   private readonly subjectsApi = inject(TeacherSubjectsService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly trailNames = inject(SpaceTrailNames);
   private trailGeneration = 0;
 
@@ -79,7 +82,17 @@ export class TeacherQuestionsPage implements OnInit {
 
   open(id: number): void {
     this.openId.set(id);
+    this.screenPrefs.setTeacherSubjectId(id);
     this.publishOpenSubject();
+  }
+
+  schoolOpen(schoolId: number): boolean {
+    return this.screenPrefs.isToggleOpen('teacher', `questions.school-${schoolId}`);
+  }
+
+  onSchoolToggle(schoolId: number, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    this.screenPrefs.setToggle('teacher', `questions.school-${schoolId}`, open);
   }
 
   /** Nombre de sections proposées dans le choix, pour cette école. */
@@ -144,8 +157,12 @@ export class TeacherQuestionsPage implements OnInit {
     }
     this.schools.set(schools);
     const choices = schools.flatMap((school) => school.grades.flatMap((grade) => grade.subjects));
+    const ids = choices.map((subject) => subject.id);
+    const remembered = resolveSubjectId(this.screenPrefs.teacherSubjectId(), ids);
     const current = this.openId();
-    if (!choices.some((subject) => subject.id === current)) {
+    if (remembered != null) {
+      this.openId.set(remembered);
+    } else if (!choices.some((subject) => subject.id === current)) {
       this.openId.set(choices[0]?.id ?? null);
     }
     this.publishOpenSubject();

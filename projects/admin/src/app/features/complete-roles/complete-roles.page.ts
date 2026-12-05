@@ -8,9 +8,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ARRIVAL } from '../../shared/arrival/arrival-steps';
 import { ArrivalFrame } from '../../shared/arrival/arrival-frame';
 
-import { AuthService } from '../../core/auth/auth.service';
-import { landingPath } from '../../core/auth/space-landing';
 import { SpaceRoles, type SpaceRole } from '../../core/auth/space-roles';
+import { ScreenPreferencesService } from '../../core/screen-preferences/screen-preferences.service';
 import { CompleteRolesService } from './data-access/complete-roles.service';
 import { httpErrorMessage } from '../../shared/http-error-message/http-error-message';
 
@@ -28,7 +27,7 @@ import { httpErrorMessage } from '../../shared/http-error-message/http-error-mes
 export class CompleteRolesPage {
   protected readonly arrival = ARRIVAL.roles;
   private readonly api = inject(CompleteRolesService);
-  private readonly auth = inject(AuthService);
+  private readonly screenPrefs = inject(ScreenPreferencesService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -53,7 +52,7 @@ export class CompleteRolesPage {
       .subscribe({
         next: () => {
           this.loading.set(false);
-          void this.router.navigateByUrl(landingPath(this.auth.session()));
+          void this.router.navigateByUrl(this.screenPrefs.landingUrlForSession());
         },
         error: (err: HttpErrorResponse) => {
           this.loading.set(false);
