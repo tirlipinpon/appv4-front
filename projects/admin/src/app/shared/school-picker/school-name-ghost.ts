@@ -86,11 +86,12 @@ function extendToWordEnd(name: string, index: number): number {
 function foldWithEndIndexes(original: string): { folded: string; endIndex: number[] } {
   let folded = '';
   const endIndex: number[] = [];
-  for (let i = 0; i < original.length; i++) {
-    const piece = foldSchoolText(original[i] ?? '');
-    for (let j = 0; j < piece.length; j++) {
-      folded += piece[j];
-      endIndex.push(i + 1);
+  let origin = 0;
+  for (const ch of original) {
+    origin += 1;
+    for (const piece of foldSchoolText(ch)) {
+      folded += piece;
+      endIndex.push(origin);
     }
   }
   return { folded, endIndex };
