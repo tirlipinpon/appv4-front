@@ -4,7 +4,8 @@
   <main class="content content-wide">
     <header class="head">
       <h1>IA</h1>
-      <p class="lead">Régler les besoins, lire la consommation, et essayer une connexion.</p>
+        <p class="lead">Régler les besoins, lire la consommation, et essayer une connexion.</p>
+      <p class="hint">Les besoins, consignes, historiques et connexions déjà enregistrés restent. Le modèle d’un besoin se choisit dans Control Center.</p>
     </header>
 
     @if (error(); as message) {
@@ -26,15 +27,21 @@
           <input data-testid="ia-besoin-code" [value]="besoinCode()" (input)="onBesoinCodeInput($event)" />
         </label>
         <label>
-          Connexion
+          {{ choixCentre() === true ? 'Modèle' : 'Connexion' }}
           <select
             data-testid="ia-besoin-connection"
             [value]="besoinConnection()"
             (change)="onBesoinConnectionChange($event)"
           >
             <option value="">Choisir</option>
-            @for (connection of usable(); track connection.id) {
-              <option [value]="connectionChoice(connection)">{{ connection.model }} · {{ connection.provider }}</option>
+            @if (choixCentre() === true) {
+              @for (modele of modeles(); track modele.id) {
+                <option [value]="modele.id">{{ modele.label }} · {{ modele.provider }}</option>
+              }
+            } @else {
+              @for (connection of usable(); track connection.id) {
+                <option [value]="connectionChoice(connection)">{{ connection.model }} · {{ connection.provider }}</option>
+              }
             }
           </select>
         </label>
@@ -57,13 +64,18 @@
                 </p>
               </div>
               <p class="provider">{{ route.code }}</p>
-              <p class="provider">{{ route.provider }} · {{ route.model }}</p>
+              @if (route.linkedModel) {
+                <p class="provider">{{ route.linkedProvider }} · {{ route.linkedModel }}</p>
+              } @else if (choixCentre() === true) {
+                <p class="provider">Aucun modèle Control Center.</p>
+              }
+              <p class="provider">Réglage conservé · {{ route.provider }} · {{ route.model }}</p>
               @if (route.warning) {
                 <p class="error" data-testid="ia-route-warning">{{ route.warning }}</p>
               }
               <form class="pair" (submit)="changeRoute(route, $event)">
                 <label>
-                  Connexion
+                  {{ choixCentre() === true ? 'Modèle' : 'Connexion' }}
                   <select
                     name="connection"
                     data-testid="ia-route-connection"
@@ -71,8 +83,14 @@
                     (change)="pickRouteConnection(route, $event)"
                   >
                     <option value="">Choisir</option>
-                    @for (connection of proposals(route); track connection.id) {
-                      <option [value]="connectionChoice(connection)">{{ connection.model }} · {{ connection.provider }}</option>
+                    @if (choixCentre() === true) {
+                      @for (modele of propositionsCentre(route); track modele.id) {
+                        <option [value]="modele.id">{{ modele.label }} · {{ modele.provider }}</option>
+                      }
+                    } @else {
+                      @for (connection of proposals(route); track connection.id) {
+                        <option [value]="connectionChoice(connection)">{{ connection.model }} · {{ connection.provider }}</option>
+                      }
                     }
                   </select>
                 </label>
@@ -152,7 +170,7 @@
     <section class="panel">
       <div class="panel-head">
         <h2>Nouvelle connexion</h2>
-        <p class="hint">Le choix vient des catalogues. La clé part une fois et n'est pas réaffichée.</p>
+        <p class="hint">Les connexions déjà enregistrées restent. La clé part une fois et n'est pas réaffichée.</p>
       </div>
       @if (catalogs().length > 0) {
         <ul class="catalogs">
