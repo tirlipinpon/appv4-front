@@ -127,7 +127,7 @@ describe('IaPage', () => {
     const changed = http.expectOne(
       (req) => req.method === 'PUT' && req.url.endsWith('/admin/ai/routes/question-draft'),
     );
-    expect(changed.request.body).toEqual({ provider: 'openai', model: 'gpt-4o' });
+    expect(changed.request.body).toEqual({ provider: 'openai', model: 'gpt-4o', modelId: '' });
     changed.flush({
       code: 'question-draft',
       label: 'Proposer des questions',
@@ -152,6 +152,85 @@ describe('IaPage', () => {
       changes: [],
     });
     fixture.detectChanges();
+  });
+
+  it('choisit un modèle Control Center sans retirer le réglage déjà gardé', () => {
+    page.ngOnInit();
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/connections')).flush({
+      connections: [{ id: 7, provider: 'openai', model: 'gpt-4o', testSucceeded: true, defaultMarked: false }],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/catalog')).flush({
+      catalogs: [],
+      providers: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [
+        {
+          code: 'question-draft',
+          label: 'Proposer des questions',
+          provider: 'openai',
+          model: 'depart',
+          active: true,
+          consigne: 'Aide.',
+        },
+      ],
+      providers: ['openai'],
+      models: [{ id: 'm1', provider: 'deepseek', model: 'deepseek-flash', label: 'DeepSeek Flash' }],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/usage')).flush({
+      from: '2026-11-23',
+      to: '2026-11-23',
+      lines: [],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/route-changes')).flush({
+      changes: [],
+    });
+    fixture.detectChanges();
+
+    const route = fixture.nativeElement.querySelector('[data-testid="ia-route-question-draft"]') as HTMLElement;
+    expect(route.textContent).toContain('Réglage conservé');
+    expect(route.textContent).toContain('depart');
+    expect((route.querySelector('[data-testid="ia-route-consigne"]') as HTMLTextAreaElement).value).toBe('Aide.');
+    const select = route.querySelector('[data-testid="ia-route-connection"]') as HTMLSelectElement;
+    expect(select.textContent).toContain('DeepSeek Flash');
+    select.value = 'm1';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    (route.querySelector('[data-testid="ia-route-change"]') as HTMLButtonElement).click();
+    const changed = http.expectOne(
+      (req) => req.method === 'PUT' && req.url.endsWith('/admin/ai/routes/question-draft'),
+    );
+    expect(changed.request.body).toEqual({ provider: 'deepseek', model: 'deepseek-flash', modelId: 'm1' });
+    changed.flush({
+      code: 'question-draft',
+      label: 'Proposer des questions',
+      provider: 'deepseek',
+      model: 'deepseek-flash',
+      active: true,
+      consigne: 'Aide.',
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/routes')).flush({
+      routes: [
+        {
+          code: 'question-draft',
+          label: 'Proposer des questions',
+          provider: 'deepseek',
+          model: 'deepseek-flash',
+          active: true,
+          consigne: 'Aide.',
+          linkedModelId: 'm1',
+          linkedProvider: 'deepseek',
+          linkedModel: 'deepseek-flash',
+        },
+      ],
+      providers: ['openai'],
+      models: [{ id: 'm1', provider: 'deepseek', model: 'deepseek-flash', label: 'DeepSeek Flash' }],
+    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/admin/ai/route-changes')).flush({
+      changes: [],
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('deepseek-flash');
   });
 
   it('affiche la consigne renvoyée et enregistre le texte saisi', () => {
