@@ -8,6 +8,7 @@ import type {
   EssaiResponse,
   FournisseurResponse,
   LectureResponse,
+  ModeleCentreResponse,
   ModeleResponse,
   RouteResponse,
   UsageLineResponse,
@@ -43,6 +44,8 @@ export class IaPage implements OnInit {
   readonly model = signal('');
   readonly apiKey = signal('');
   readonly routes = signal<RouteResponse[]>([]);
+  readonly modeles = signal<ModeleCentreResponse[]>([]);
+  readonly centreActif = signal(false);
   readonly besoinCode = signal('');
   readonly besoinLabel = signal('');
   readonly besoinConnection = signal('');
@@ -162,12 +165,14 @@ export class IaPage implements OnInit {
     this.error.set(null);
     this.unsaved.setSaving(true);
     const chosen = this.connectionById(this.besoinConnection());
+    const centre = this.modeleById(this.besoinConnection());
     this.routesApi
       .create({
         code: this.besoinCode(),
         label: this.besoinLabel(),
-        provider: chosen?.provider ?? '',
-        model: chosen?.model ?? '',
+        provider: centre?.provider ?? chosen?.provider ?? '',
+        model: centre?.model ?? chosen?.model ?? '',
+        modelId: centre?.id ?? '',
       })
       .subscribe({
         next: () => {
@@ -197,9 +202,12 @@ export class IaPage implements OnInit {
       return;
     }
     const chosen = this.connectionById(this.shownConnection(route));
+    const centre = this.modeleById(this.shownConnection(route));
     this.error.set(null);
     this.unsaved.setSaving(true);
-    this.routesApi.change(route.code, chosen?.provider ?? '', chosen?.model ?? '').subscribe({
+    this.routesApi
+      .change(route.code, centre?.provider ?? chosen?.provider ?? '', centre?.model ?? chosen?.model ?? '', centre?.id ?? '')
+      .subscribe({
       next: () => {
         this.unsaved.setSaving(false);
         this.unsaved.markClean();
@@ -270,6 +278,14 @@ export class IaPage implements OnInit {
     return this.usable().filter((item) => !this.samePair(item, route));
   }
 
+  propositionsCentre(route: RouteResponse): ModeleCentreResponse[] {
+    return this.modeles().filter((item) => item.id !== route.linkedModelId);
+  }
+
+  choixCentre(): boolean {
+    return this.centreActif();
+  }
+
   shownConnection(route: RouteResponse): string {
     const code = route.code ?? '';
     const draft = this.routeConnectionDraft()[code];
@@ -286,6 +302,9 @@ export class IaPage implements OnInit {
   }
 
   private matchedConnection(route: RouteResponse): string {
+    if (this.choixCentre()) {
+      return route.linkedModelId ?? '';
+    }
     const match = this.usable().find(
       (item) => item.provider === route.provider && item.model === route.model,
     );
@@ -418,6 +437,10 @@ export class IaPage implements OnInit {
     return this.usable().find((item) => String(item.id) === id);
   }
 
+  private modeleById(id: string): ModeleCentreResponse | undefined {
+    return this.modeles().find((item) => item.id === id);
+  }
+
   private clearTrial(id: number): void {
     this.trials.update((current) => {
       const next = { ...current };
@@ -493,6 +516,8 @@ export class IaPage implements OnInit {
     this.routesApi.list().subscribe({
       next: (body) => {
         this.routes.set(body.routes ?? []);
+        this.centreActif.set(body.models !== undefined);
+        this.modeles.set(body.models ?? []);
         this.consigneDraft.set({});
         this.routeConnectionDraft.set({});
       },

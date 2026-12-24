@@ -28,8 +28,12 @@ export class AiRoutesService {
     return this.http.post<RouteResponse>(`${environment.apiBaseUrl}/admin/ai/routes`, body);
   }
 
-  change(code: string, provider: string, model: string): Observable<RouteResponse> {
-    return this.http.put<RouteResponse>(`${environment.apiBaseUrl}/admin/ai/routes/${code}`, { provider, model });
+  change(code: string, provider: string, model: string, modelId = ''): Observable<RouteResponse> {
+    return this.http.put<RouteResponse>(`${environment.apiBaseUrl}/admin/ai/routes/${code}`, {
+      provider,
+      model,
+      modelId,
+    });
   }
 
   active(code: string, actif: boolean): Observable<RouteResponse> {

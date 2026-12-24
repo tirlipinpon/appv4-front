@@ -2718,6 +2718,7 @@ export interface components {
         ChangeRouteRequest: {
             provider?: string;
             model?: string;
+            modelId?: string;
         };
         RouteResponse: {
             code?: string;
@@ -2727,6 +2728,9 @@ export interface components {
             active?: boolean;
             consigne?: string;
             warning?: string;
+            linkedModelId?: string;
+            linkedProvider?: string;
+            linkedModel?: string;
         };
         ConsigneRequest: {
             consigne?: string;
@@ -3135,6 +3139,7 @@ export interface components {
             label?: string;
             provider?: string;
             model?: string;
+            modelId?: string;
         };
         CreateConnexionRequest: {
             provider?: string;
@@ -3790,9 +3795,16 @@ export interface components {
             to?: string;
             lines?: components["schemas"]["UsageLineResponse"][];
         };
+        ModeleCentreResponse: {
+            id?: string;
+            provider?: string;
+            model?: string;
+            label?: string;
+        };
         RoutesResponse: {
             routes?: components["schemas"]["RouteResponse"][];
             providers?: string[];
+            models?: components["schemas"]["ModeleCentreResponse"][];
         };
         ChangeResponse: {
             code?: string;
